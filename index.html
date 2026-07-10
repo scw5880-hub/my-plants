@@ -1,0 +1,766 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="내 식물">
+<meta name="theme-color" content="#2FAF6B">
+<link rel="apple-touch-icon" href="icon.png">
+<title>내 식물</title>
+<style>
+  :root {
+    --bg: #FBFBF9;
+    --surface: #FFFFFF;
+    --ink: #17201B;
+    --ink-soft: #6E7A73;
+    --ink-faint: #A2ACA6;
+    --border: #E7EBE6;
+    --accent: #2FAF6B;
+    --accent-ink: #FFFFFF;
+    --accent-soft: #E4F5EA;
+    --accent-soft-ink: #1E7A47;
+    --danger: #E0574A;
+    --shadow: 0 1px 2px rgba(23,32,27,0.06), 0 10px 30px rgba(23,32,27,0.10);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12160E; --surface: #1A211A; --ink: #ECF2EC; --ink-soft: #9AABA0;
+      --ink-faint: #66766C; --border: #26302A; --accent: #3FC57D; --accent-ink: #0B1F14;
+      --accent-soft: #1C3A28; --accent-soft-ink: #7BE3AA; --danger: #FF7A6B;
+      --shadow: 0 1px 2px rgba(0,0,0,0.5), 0 10px 30px rgba(0,0,0,0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #12160E; --surface: #1A211A; --ink: #ECF2EC; --ink-soft: #9AABA0;
+    --ink-faint: #66766C; --border: #26302A; --accent: #3FC57D; --accent-ink: #0B1F14;
+    --accent-soft: #1C3A28; --accent-soft-ink: #7BE3AA; --danger: #FF7A6B;
+    --shadow: 0 1px 2px rgba(0,0,0,0.5), 0 10px 30px rgba(0,0,0,0.6);
+  }
+  :root[data-theme="light"] {
+    --bg: #FBFBF9; --surface: #FFFFFF; --ink: #17201B; --ink-soft: #6E7A73;
+    --ink-faint: #A2ACA6; --border: #E7EBE6; --accent: #2FAF6B; --accent-ink: #FFFFFF;
+    --accent-soft: #E4F5EA; --accent-soft-ink: #1E7A47; --danger: #E0574A;
+    --shadow: 0 1px 2px rgba(23,32,27,0.06), 0 10px 30px rgba(23,32,27,0.10);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, select, textarea { font-family: inherit; color: inherit; }
+
+  .phone {
+    max-width: 460px; margin: 0 auto; min-height: 100vh;
+    background: var(--bg); display: flex; flex-direction: column;
+  }
+
+  .topbar {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(10px + env(safe-area-inset-top)) 16px 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .title { font-size: 20px; font-weight: 800; margin-right: auto; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1.5px solid var(--accent); background: var(--bg); color: var(--accent);
+    font-size: 20px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .icon-btn.plain { border-color: var(--border); color: var(--ink-soft); font-size: 18px; }
+
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+    padding: 4px 16px 10px;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto; padding: 9px 15px; border-radius: 999px; border: none;
+    background: var(--surface); color: var(--ink-soft);
+    font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); color: var(--accent-ink); }
+
+  .subbar {
+    display: flex; gap: 8px; align-items: center;
+    padding: 0 16px 10px; border-bottom: 1px solid var(--border);
+  }
+  .pill {
+    padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface); color: var(--ink-soft);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .pill.active { border-color: var(--accent); color: var(--accent-soft-ink); background: var(--accent-soft); }
+  .count { margin-left: auto; font-size: 13px; color: var(--ink-faint); font-weight: 600; }
+
+  .list { flex: 1; overflow-y: auto; padding: 4px 16px calc(28px + env(safe-area-inset-bottom)); }
+  .empty { text-align: center; color: var(--ink-faint); padding: 60px 20px; font-size: 15px; line-height: 1.7; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 14px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .row-main { flex: 1; min-width: 0; }
+  .row-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-sub { font-size: 13px; color: var(--accent-soft-ink); font-weight: 600; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-stats { display: flex; gap: 10px; flex: 0 0 auto; }
+  .stat { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 52px; }
+  .stat-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
+  .stat-icon.water { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .stat-icon.water:active { transform: scale(.88); }
+  .stat-icon.water.done { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-soft-ink); }
+  .stat-icon svg { width: 18px; height: 18px; }
+  .stat-label { font-size: 11.5px; color: var(--ink-faint); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  .overlay { position: fixed; inset: 0; background: rgba(10,14,10,.45); z-index: 20; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .sheet {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 460px; margin: 0 auto;
+    background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: var(--shadow);
+    padding: 0 20px calc(24px + env(safe-area-inset-bottom));
+    max-height: 90vh; overflow-y: auto; transform: translateY(110%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .sheet.show { transform: translateY(0); }
+  .sheet-close {
+    display: block; width: 100%; padding: 14px 0 12px; background: none; border: none; cursor: pointer;
+    position: sticky; top: 0; background: var(--surface); z-index: 2;
+  }
+  .sheet-close .bar { display: block; width: 44px; height: 5px; border-radius: 3px; background: var(--ink-faint); margin: 0 auto; }
+  .sheet h2 { font-size: 19px; margin: 0 0 16px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 6px; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink); font-size: 15px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .btn { width: 100%; padding: 15px; border-radius: 14px; border: none; background: var(--accent); color: var(--accent-ink); font-size: 16px; font-weight: 700; cursor: pointer; }
+  .btn + .btn { margin-top: 10px; }
+  .btn.secondary { background: var(--bg); color: var(--danger); border: 1px solid var(--border); }
+  .btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--border); }
+  .btn.undo { background: var(--accent-soft); color: var(--accent-soft-ink); }
+  .detail-stats { display: flex; gap: 10px; margin: 4px 0 16px; }
+  .detail-stat { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 12px; text-align: center; }
+  .detail-stat .num { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .detail-stat .label { font-size: 12px; color: var(--ink-faint); font-weight: 600; margin-top: 2px; }
+  .menu-desc { font-size: 13px; color: var(--ink-soft); line-height: 1.6; margin: -6px 0 16px; }
+
+  /* 타임라인 */
+  .note-add { display: flex; gap: 8px; margin-bottom: 4px; }
+  .note-add input { flex: 1; min-width: 0; }
+  .note-add-btn {
+    flex: 0 0 auto; padding: 0 18px; border-radius: 12px; border: none;
+    background: var(--accent); color: var(--accent-ink); font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .tl { border-left: 2px solid var(--border); margin: 10px 0 0 7px; padding-left: 0; }
+  .tl-date {
+    font-size: 12.5px; font-weight: 800; color: var(--accent-soft-ink);
+    margin: 14px 0 2px; padding-left: 16px; position: relative;
+  }
+  .tl-date::before {
+    content: ''; position: absolute; left: -6px; top: 3px;
+    width: 10px; height: 10px; border-radius: 50%; background: var(--accent);
+  }
+  .tl-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0 6px 16px; font-size: 14.5px;
+  }
+  .tl-item .ico { flex: 0 0 auto; }
+  .tl-item .txt { min-width: 0; overflow-wrap: anywhere; }
+  .tl-item.water .txt { color: var(--ink-soft); font-weight: 600; }
+  .tl-item .del {
+    margin-left: auto; flex: 0 0 auto;
+    width: 26px; height: 26px; border-radius: 50%; border: none;
+    background: var(--bg); color: var(--ink-faint); font-size: 13px; cursor: pointer;
+  }
+  .tl-empty { padding: 12px 16px; font-size: 13.5px; color: var(--ink-faint); }
+
+  /* 앱 내장 확인창 (샌드박스에서 confirm/prompt가 막혀서 직접 구현) */
+  .dlg-overlay {
+    position: fixed; inset: 0; z-index: 40; background: rgba(10,14,10,.5);
+    display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .dlg-overlay.show { display: flex; }
+  .dlg {
+    width: 100%; max-width: 320px; background: var(--surface);
+    border-radius: 18px; box-shadow: var(--shadow); padding: 20px;
+  }
+  .dlg-msg { font-size: 15.5px; font-weight: 600; line-height: 1.55; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .dlg input {
+    width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink); font-size: 15px; margin-bottom: 16px;
+    -webkit-appearance: none; appearance: none;
+  }
+  .dlg-actions { display: flex; gap: 8px; }
+  .dlg-btn {
+    flex: 1; padding: 13px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink-soft); font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .dlg-btn.ok { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .toast {
+    position: fixed; left: 50%; bottom: calc(40px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg);
+    padding: 12px 20px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    z-index: 50; opacity: 0; pointer-events: none; transition: all .25s ease; white-space: nowrap; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+
+<div class="phone">
+  <header class="topbar">
+    <div class="title">내 식물</div>
+    <button class="icon-btn plain" id="menuBtn" aria-label="백업/복원">⋯</button>
+    <button class="icon-btn" id="addBtn" aria-label="식물 추가">+</button>
+  </header>
+  <div class="chips" id="chips"></div>
+  <div class="subbar">
+    <button class="pill" id="sortBtn">등록순</button>
+    <button class="pill" id="waterAllBtn">💧 모두 물주기</button>
+    <span class="count" id="count"></span>
+  </div>
+  <main class="list" id="list"></main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<!-- 추가 -->
+<div class="sheet" id="addSheet">
+  <button class="sheet-close" aria-label="닫기"><span class="bar"></span></button>
+  <h2>새 식물 등록</h2>
+  <div class="field"><label>이름</label><input type="text" id="fName" placeholder="예: 흑왕환"></div>
+  <div class="field"><label>종 / 태그</label><input type="text" id="fSpecies" list="catList" placeholder="예: 흑왕환"></div>
+  <div class="field"><label>카테고리</label><select id="fCategory"></select></div>
+  <div class="field"><label>등록일 (입양일)</label><input type="date" id="fRegistered"></div>
+  <button class="btn" id="saveAdd">등록하기</button>
+</div>
+
+<!-- 상세 -->
+<div class="sheet" id="detailSheet">
+  <button class="sheet-close" aria-label="닫기"><span class="bar"></span></button>
+  <div class="field" style="margin-top:6px;"><label>이름</label><input type="text" id="dName"></div>
+  <div class="field"><label>카테고리 — 바꾸면 그쪽으로 이동해요</label><select id="dCategory"></select></div>
+  <div class="detail-stats">
+    <div class="detail-stat"><div class="num" id="dPlus">D+0</div><div class="label">등록 후</div></div>
+    <div class="detail-stat"><div class="num" id="dWater">오늘</div><div class="label">마지막 물주기</div></div>
+  </div>
+  <button class="btn" id="dWaterBtn">💧 오늘 물 줬어요</button>
+  <div class="field" style="margin-top:16px;"><label>고정 메모 (물주기 정보 등)</label><input type="text" id="dInfo" placeholder="예: 14일 / 비료"></div>
+  <div class="field">
+    <label>타임라인</label>
+    <div class="note-add">
+      <input type="text" id="dNoteInput" placeholder="노트 남기기 (예: 1주기, 폴리싱)">
+      <button class="note-add-btn" id="dNoteAdd">추가</button>
+    </div>
+    <div class="tl" id="dTimeline"></div>
+  </div>
+  <button class="btn secondary" id="dDelete">이 식물 삭제하기</button>
+</div>
+
+<!-- 백업/복원 -->
+<div class="sheet" id="menuSheet">
+  <button class="sheet-close" aria-label="닫기"><span class="bar"></span></button>
+  <h2>백업 &amp; 복원</h2>
+  <p class="menu-desc">기록은 이 브라우저 안에만 저장돼요. 폰을 바꾸거나 사파리 데이터를 지우기 전에 <b>백업 파일</b>을 내보내 두면, 나중에 그대로 복원할 수 있어요.</p>
+  <button class="btn ghost" id="exportBtn">⬇️ 백업 파일 내보내기</button>
+  <button class="btn ghost" id="importBtn">⬆️ 백업 파일 불러오기</button>
+  <input type="file" accept="application/json,.json" id="importInput" hidden>
+  <p class="menu-desc" style="margin-top:18px;">그루우에서 가져온 원본 데이터로 처음부터 다시 시작하려면 아래를 누르세요.</p>
+  <button class="btn ghost" id="grooBtn">🌱 그루우 기록 다시 가져오기</button>
+</div>
+
+<div class="dlg-overlay" id="dlgOverlay">
+  <div class="dlg">
+    <div class="dlg-msg" id="dlgMsg"></div>
+    <input type="text" id="dlgInput" hidden>
+    <div class="dlg-actions">
+      <button class="dlg-btn" id="dlgCancel">취소</button>
+      <button class="dlg-btn ok" id="dlgOk">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<datalist id="catList"></datalist>
+
+<script id="grooData" type="application/json">{"version": 7, "exportedAt": "2026-07-07T23:06:14.547688", "categories": ["선인장", "6~9일", "5일", "9~11일", "10~13"], "plants": [{"id": "groo143544", "name": "용각목단", "species": "용각목단", "category": "선인장", "subtitle": "", "registered": "2026-05-27", "lastWatered": "2026-06-29", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo143544"}, {"id": "groo143543", "name": "슈퍼니코리", "species": "슈퍼니코리", "category": "선인장", "subtitle": "", "registered": "2026-05-27", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo143543"}, {"id": "groo143542", "name": "슈퍼니코리", "species": "슈퍼니코리", "category": "선인장", "subtitle": "", "registered": "2026-05-27", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo143542"}, {"id": "groo142939", "name": "글로보사", "species": "글로보사", "category": "6~9일", "subtitle": "", "registered": "2026-05-23", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo142939"}, {"id": "groo141302", "name": "쿱레아타 / 12일", "species": "쿱레아타", "category": "선인장", "subtitle": "", "registered": "2026-05-07", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo141302"}, {"id": "groo141301", "name": "흑왕환", "species": "흑왕환", "category": "선인장", "subtitle": "", "registered": "2026-05-07", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo141301"}, {"id": "groo141137", "name": "고룡환", "species": "고룡환", "category": "선인장", "subtitle": "", "registered": "2026-05-06", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo141137"}, {"id": "groo139410", "name": "스와보데", "species": "스와보데", "category": "선인장", "subtitle": "", "registered": "2026-04-24", "lastWatered": "2026-06-29", "log": [], "info": "", "notes": [{"d": "2026-04-25", "t": "405g 완전건조"}], "photo": null, "photoRef": "groo139410"}, {"id": "groo139408", "name": "뇌제", "species": "뇌제", "category": "선인장", "subtitle": "", "registered": "2026-04-24", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-04-25", "t": "316g 완전건조"}], "photo": null, "photoRef": "groo139408"}, {"id": "groo139407", "name": "화왕환", "species": "화왕환", "category": "선인장", "subtitle": "", "registered": "2026-04-24", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-04-25", "t": "323g 완전건조"}], "photo": null, "photoRef": "groo139407"}, {"id": "groo139274", "name": "흑왕환", "species": "흑왕환", "category": "선인장", "subtitle": "", "registered": "2026-04-23", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-04-25", "t": "288g 완전건조"}], "photo": null, "photoRef": "groo139274"}, {"id": "groo139184", "name": "용각목단", "species": "용각목단", "category": "선인장", "subtitle": "", "registered": "2026-04-22", "lastWatered": "2026-06-29", "log": [], "info": "", "notes": [{"d": "2026-04-25", "t": "440g 완전건조"}], "photo": null, "photoRef": "groo139184"}, {"id": "groo138272", "name": "뇌제 / 10일", "species": "뇌제", "category": "선인장", "subtitle": "", "registered": "2026-04-17", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-04-17", "t": "280 완전 건조"}], "photo": null, "photoRef": "groo138272"}, {"id": "groo138271", "name": "화왕환 / 10일", "species": "화왕환", "category": "선인장", "subtitle": "", "registered": "2026-04-17", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-04-17", "t": "289 완전건조"}], "photo": null, "photoRef": "groo138271"}, {"id": "groo138014", "name": "첨홍환 / 10일", "species": "첨홍환", "category": "선인장", "subtitle": "", "registered": "2026-04-15", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-04-17", "t": "299g 완전 건조"}], "photo": null, "photoRef": "groo138014"}, {"id": "groo137704", "name": "고룡환", "species": "고룡환", "category": "선인장", "subtitle": "", "registered": "2026-04-13", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-06-06", "t": "2주기"}], "photo": null, "photoRef": "groo137704"}, {"id": "groo136981", "name": "파키푸스", "species": "파키푸스", "category": "6~9일", "subtitle": "", "registered": "2026-04-08", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo136981"}, {"id": "groo134840", "name": "귀신룡 / 15일", "species": "귀신룡", "category": "선인장", "subtitle": "", "registered": "2026-03-26", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-03-28", "t": "관수 372"}, {"d": "2026-03-26", "t": "건조 295g"}], "photo": null, "photoRef": "groo134840"}, {"id": "groo134839", "name": "율성옥 / 15일", "species": "율성옥", "category": "선인장", "subtitle": "", "registered": "2026-03-26", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-03-28", "t": "관수 363"}, {"d": "2026-03-26", "t": "건조 289g"}], "photo": null, "photoRef": "groo134839"}, {"id": "groo134820", "name": "파키푸스", "species": "파키푸스", "category": "6~9일", "subtitle": "", "registered": "2026-03-24", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo134820"}, {"id": "groo134721", "name": "율성옥 / 12일", "species": "율성옥", "category": "선인장", "subtitle": "", "registered": "2026-03-26", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [{"d": "2026-03-28", "t": "관수 364"}, {"d": "2026-03-26", "t": "건조 285g"}], "photo": null, "photoRef": "groo134721"}, {"id": "groo134675", "name": "호창환 / 15일", "species": "호창환", "category": "선인장", "subtitle": "", "registered": "2026-03-24", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-03-28", "t": "관수 389"}, {"d": "2026-03-26", "t": "건조 306g"}], "photo": null, "photoRef": "groo134675"}, {"id": "groo134673", "name": "귀신룡 / 12일 / 비료", "species": "귀신룡", "category": "선인장", "subtitle": "", "registered": "2026-03-24", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [{"d": "2026-06-28", "t": "1주기"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-10", "t": "4주기"}, {"d": "2026-05-31", "t": "3주기"}, {"d": "2026-05-21", "t": "2주기"}, {"d": "2026-05-10", "t": "1주기"}, {"d": "2026-04-28", "t": "4주기"}, {"d": "2026-04-17", "t": "2주기"}, {"d": "2026-04-06", "t": "뿌리커"}, {"d": "2026-03-28", "t": "관수 370"}, {"d": "2026-03-26", "t": "건조 289g"}], "photo": null, "photoRef": "groo134673"}, {"id": "groo134075", "name": "단자 뇌제", "species": "단자뇌제", "category": "선인장", "subtitle": "", "registered": "2026-03-18", "lastWatered": "2026-07-02", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo134075"}, {"id": "groo134072", "name": "화왕환 / 10일", "species": "화왕환", "category": "선인장", "subtitle": "", "registered": "2026-03-18", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-03-21", "t": "루팅프리미엄"}], "photo": null, "photoRef": "groo134072"}, {"id": "groo133419", "name": "컬리플라워금 / 12일", "species": "컬리플라워 금", "category": "선인장", "subtitle": "", "registered": "2026-03-13", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo133419"}, {"id": "groo133349", "name": "취평환 / 10일", "species": "취평환", "category": "선인장", "subtitle": "", "registered": "2026-03-12", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-04-13", "t": "7일 저녁 295"}, {"d": "2026-03-28", "t": "12일 282 관수 관수 후 365"}, {"d": "2026-03-27", "t": "11일 282"}, {"d": "2026-03-25", "t": "9일 286"}, {"d": "2026-03-23", "t": "7일 291"}, {"d": "2026-03-12", "t": "265g"}], "photo": null, "photoRef": "groo133349"}, {"id": "groo133348", "name": "뇌제 / 10일", "species": "뇌제", "category": "선인장", "subtitle": "", "registered": "2026-03-12", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-03-28", "t": "12일 306관수 관수 후 384"}, {"d": "2026-03-25", "t": "9일 313"}, {"d": "2026-03-23", "t": "7일 319"}, {"d": "2026-03-12", "t": "282g"}], "photo": null, "photoRef": "groo133348"}, {"id": "groo133347", "name": "뇌제 / 10일 / 비료", "species": "뇌제", "category": "선인장", "subtitle": "", "registered": "2026-03-12", "lastWatered": "2026-07-05", "log": [], "info": "", "notes": [{"d": "2026-07-05", "t": "2주기"}, {"d": "2026-07-01", "t": "1주기"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-12", "t": "4주기"}, {"d": "2026-06-08", "t": "3주기"}, {"d": "2026-06-04", "t": "2주기"}, {"d": "2026-05-30", "t": "1주기"}, {"d": "2026-05-27", "t": "4주기"}, {"d": "2026-05-21", "t": "3주기"}, {"d": "2026-05-14", "t": "2주기"}, {"d": "2026-05-07", "t": "1주기"}, {"d": "2026-04-29", "t": "3주기"}, {"d": "2026-04-22", "t": "2주기"}, {"d": "2026-04-14", "t": "1주기"}, {"d": "2026-04-13", "t": "7일 저녁 294"}, {"d": "2026-04-06", "t": "파워인칼"}, {"d": "2026-03-28", "t": "뿌리커"}, {"d": "2026-03-28", "t": "12일 283관수 관수 후367"}, {"d": "2026-03-27", "t": "11일 284"}, {"d": "2026-03-25", "t": "9일 289"}, {"d": "2026-03-12", "t": "267g"}], "photo": null, "photoRef": "groo133347"}, {"id": "groo132275", "name": "파키푸스", "species": "파키푸스", "category": "6~9일", "subtitle": "", "registered": "2026-03-02", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-03-07", "t": "뿌리커"}], "photo": null, "photoRef": "groo132275"}, {"id": "groo131094", "name": "흑왕환 / 25일 조금씩", "species": "흑왕환", "category": "선인장", "subtitle": "", "registered": "2026-02-17", "lastWatered": "2026-06-21", "log": [], "info": "", "notes": [{"d": "2026-04-07", "t": "파워인칼"}, {"d": "2026-03-31", "t": "17일 754"}, {"d": "2026-03-29", "t": "15일 761"}, {"d": "2026-03-27", "t": "13일 769"}, {"d": "2026-03-25", "t": "11일 782"}, {"d": "2026-03-24", "t": "2000ppfd"}, {"d": "2026-03-22", "t": "8일 796g 60% 감소"}, {"d": "2026-03-20", "t": "6일 811(49%감소)"}, {"d": "2026-03-14", "t": "뿌리커"}, {"d": "2026-03-14", "t": "739g (건조) 881g(관수) 142g"}, {"d": "2026-02-24", "t": "루팅 프리미엄"}], "photo": null, "photoRef": "groo131094"}, {"id": "groo130965", "name": "브레비카울", "species": "브레비카울", "category": "6~9일", "subtitle": "", "registered": "2026-02-15", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo130965"}, {"id": "groo130964", "name": "글로보사", "species": "글로보사", "category": "6~9일", "subtitle": "", "registered": "2026-03-02", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-03-13", "t": "파워인칼"}, {"d": "2026-03-07", "t": "뿌리커"}], "photo": null, "photoRef": "groo130964"}, {"id": "groo130963", "name": "구갑대류연산 / 14일", "species": "구갑대류연산", "category": "선인장", "subtitle": "", "registered": "2026-02-15", "lastWatered": "2026-06-29", "log": [], "info": "", "notes": [{"d": "2026-03-23", "t": "13일 건조 519 /관수 619g"}, {"d": "2026-03-21", "t": "11일 527g"}], "photo": null, "photoRef": "groo130963"}, {"id": "groo130205", "name": "고질라목단 / 14일 / 비료", "species": "고질라목단", "category": "선인장", "subtitle": "", "registered": "2026-02-05", "lastWatered": "2026-06-29", "log": [], "info": "", "notes": [{"d": "2026-06-29", "t": "1주기"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-11", "t": "4주기"}, {"d": "2026-05-31", "t": "3주기"}, {"d": "2026-05-23", "t": "2주기"}, {"d": "2026-05-12", "t": "1주기"}, {"d": "2026-04-18", "t": "3주기"}, {"d": "2026-03-23", "t": "13일 건조 464 / 관수 579g"}, {"d": "2026-03-21", "t": "11일 471g"}, {"d": "2026-03-10", "t": "파워인칼"}, {"d": "2026-02-25", "t": "뿌리커"}, {"d": "2026-02-15", "t": "루팅 프리미엄"}], "photo": null, "photoRef": "groo130205"}, {"id": "groo130204", "name": "고룡환 / 15일", "species": "고룡환", "category": "선인장", "subtitle": "", "registered": "2026-02-05", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-03-24", "t": "2000ppfd"}, {"d": "2026-03-12", "t": "10일후 287g"}, {"d": "2026-03-02", "t": "뿌리커/ 무게 280.8g"}], "photo": null, "photoRef": "groo130204"}, {"id": "groo130203", "name": "흑왕환 / 15일 / 비료", "species": "흑왕환", "category": "선인장", "subtitle": "", "registered": "2026-02-05", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-07-06", "t": "3주기"}, {"d": "2026-06-23", "t": "폴리싱"}, {"d": "2026-06-10", "t": "2주기"}, {"d": "2026-05-27", "t": "1주기"}, {"d": "2026-05-14", "t": "4주기"}, {"d": "2026-05-05", "t": "3주기"}, {"d": "2026-04-21", "t": "2주기"}, {"d": "2026-03-24", "t": "2000ppfd"}, {"d": "2026-03-20", "t": "파워인칼"}, {"d": "2026-03-12", "t": "10일 후 283g"}, {"d": "2026-03-02", "t": "뿌리커/ 무게 276.2g"}], "photo": null, "photoRef": "groo130203"}, {"id": "groo130093", "name": "브레비카울", "species": "브레비카울", "category": "6~9일", "subtitle": "", "registered": "2026-02-04", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo130093"}, {"id": "groo130092", "name": "동형)몬소니아 페니쿨리나", "species": "몬소니아 페니쿨리나", "category": "6~9일", "subtitle": "", "registered": "2026-02-04", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo130092"}, {"id": "groo130091", "name": "아데니아 글라우카", "species": "", "category": "6~9일", "subtitle": "", "registered": "2026-02-04", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-03-19", "t": "미리근"}, {"d": "2026-03-14", "t": "미리근"}, {"d": "2026-03-06", "t": "마그네슘"}], "photo": null, "photoRef": "groo130091"}, {"id": "groo130031", "name": "동형)구갑룡", "species": "", "category": "6~9일", "subtitle": "", "registered": "2026-02-03", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo130031"}, {"id": "groo128640", "name": "파키푸스", "species": "파키푸스", "category": "6~9일", "subtitle": "", "registered": "2026-01-16", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo128640"}, {"id": "groo128639", "name": "파키푸스", "species": "파키푸스", "category": "6~9일", "subtitle": "", "registered": "2026-01-16", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo128639"}, {"id": "groo73012", "name": "아가베 자구들", "species": "아가베 자구들", "category": "5일", "subtitle": "", "registered": null, "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-07-06", "t": "2주기"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-12", "t": "1주기"}, {"d": "2026-06-04", "t": "4주기"}, {"d": "2026-05-29", "t": "3주기"}, {"d": "2026-05-23", "t": "2주기"}, {"d": "2026-05-17", "t": "1주기"}, {"d": "2026-05-12", "t": "4주기"}, {"d": "2026-05-01", "t": "3주기"}, {"d": "2026-04-26", "t": "2주기"}, {"d": "2026-04-15", "t": "1주기"}, {"d": "2026-04-11", "t": "미리근"}, {"d": "2026-04-05", "t": "철 마그네슘"}, {"d": "2026-03-21", "t": "파워인칼"}, {"d": "2026-03-15", "t": "미리근"}, {"d": "2026-03-09", "t": "미리근+하이포 철"}, {"d": "2026-03-05", "t": "마그네슘"}, {"d": "2026-02-26", "t": "파워인칼"}, {"d": "2026-02-18", "t": "뿌리커"}, {"d": "2025-02-18", "t": "ㅁㄹㄱ"}, {"d": "2025-02-14", "t": "ㄹㅋㄷㅅ"}, {"d": "2025-02-11", "t": "ㅎㅇㅍ"}, {"d": "2025-02-04", "t": "ㅁㄹㄱ"}, {"d": "2025-01-21", "t": "ㄹㅋㄷㅅ"}, {"d": "2025-01-16", "t": "ㅎㅇㅍ"}, {"d": "2025-01-09", "t": "ㅁㄹㄱ"}, {"d": "2025-01-05", "t": "ㄹㅋㄷㅅ"}], "photo": null, "photoRef": null}, {"id": "groo63854", "name": "파키푸스", "species": "파키푸스", "category": "6~9일", "subtitle": "", "registered": "2024-10-17", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo63854"}, {"id": "groo48990", "name": "노네임", "species": "노네임", "category": "9~11일", "subtitle": "", "registered": "2024-07-14", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo48990"}, {"id": "groo36528", "name": "필리그리", "species": "필리그리", "category": "9~11일", "subtitle": "", "registered": "2024-07-10", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo36528"}, {"id": "groo16843", "name": "동형)알스토니 백화", "species": "알스토니", "category": "6~9일", "subtitle": "", "registered": "2023-07-15", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo16843"}, {"id": "groo16841", "name": "아슈라마루", "species": "아슈라마루", "category": "9~11일", "subtitle": "", "registered": "2024-04-03", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo16841"}, {"id": "groo16840", "name": "사드", "species": "사드", "category": "9~11일", "subtitle": "", "registered": "2024-04-03", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo16840"}, {"id": "groo16836", "name": "백경 / 비료", "species": "백경", "category": "9~11일", "subtitle": "", "registered": "2024-05-28", "lastWatered": "2026-06-28", "log": [], "info": "", "notes": [{"d": "2026-06-04", "t": "4주기"}, {"d": "2026-05-25", "t": "3주기"}, {"d": "2026-05-16", "t": "2주기"}, {"d": "2026-05-02", "t": "1주기"}, {"d": "2026-04-25", "t": "4주기"}, {"d": "2026-04-17", "t": "3주기"}, {"d": "2026-04-02", "t": "뿌리커"}, {"d": "2026-03-23", "t": "미리금"}, {"d": "2026-03-14", "t": "철마그네슘"}, {"d": "2026-02-25", "t": "파워인칼"}, {"d": "2026-02-19", "t": "뿌리커"}, {"d": "2024-07-28", "t": "농약"}], "photo": null, "photoRef": "groo16836"}, {"id": "groo16833", "name": "디게티", "species": "포퀘리아 디게티", "category": "6~9일", "subtitle": "", "registered": "2024-06-06", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo16833"}, {"id": "groo16832", "name": "에둘레 소철 / 비료", "species": "에둘레 소철", "category": "6~9일", "subtitle": "", "registered": "2024-06-06", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-07-04", "t": "3주기"}, {"d": "2026-06-28", "t": "2주기"}, {"d": "2026-06-24", "t": "1주기"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-16", "t": "폴리싱"}, {"d": "2026-06-12", "t": "4주기"}, {"d": "2026-06-09", "t": "3주기"}, {"d": "2026-06-06", "t": "2주기"}, {"d": "2026-06-02", "t": "1주기"}, {"d": "2026-05-29", "t": "4주기"}, {"d": "2026-05-25", "t": "3주기"}, {"d": "2026-05-18", "t": "2주기"}, {"d": "2026-05-10", "t": "1주기"}, {"d": "2026-05-03", "t": "4주기"}, {"d": "2026-04-27", "t": "3주기"}, {"d": "2026-04-25", "t": "2주기"}], "photo": null, "photoRef": "groo16832"}, {"id": "groo16831", "name": "동형)구갑룡", "species": "구갑룡", "category": "6~9일", "subtitle": "", "registered": "2024-06-06", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [], "photo": null, "photoRef": "groo16831"}, {"id": "groo16815", "name": "에버넘 / 12~13일", "species": "파키포디움 에버넘, 에보넘", "category": "10~13", "subtitle": "", "registered": "2023-05-21", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-07-01", "t": "1주기"}, {"d": "2026-03-20", "t": "6일 후 931(68%감소)"}, {"d": "2026-03-14", "t": "10일 888g / 1023g 135"}, {"d": "2025-12-13", "t": "미리근"}, {"d": "2025-11-26", "t": "하이포"}, {"d": "2025-11-12", "t": "리키다스"}, {"d": "2025-03-17", "t": "ㅁㄹㄱ"}, {"d": "2025-03-01", "t": "ㅎㅇㅍ"}, {"d": "2025-02-09", "t": "ㄹㅋㄷㅅ"}, {"d": "2025-01-17", "t": "ㅁㄹㄱ"}, {"d": "2024-09-13", "t": "미리근"}], "photo": null, "photoRef": "groo16815"}, {"id": "groo16806", "name": "동형)알스토니 백화", "species": "알스토니 백화", "category": "6~9일", "subtitle": "", "registered": "2023-07-15", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-02-13", "t": "루팅 프리미엄"}, {"d": "2025-11-13", "t": "리키다스"}, {"d": "2025-03-01", "t": "ㅁㄹㄱ"}, {"d": "2024-09-19", "t": "ㅁㄹㄱ"}], "photo": null, "photoRef": "groo16806"}, {"id": "groo16799", "name": "흑왕환", "species": "흑왕환", "category": "선인장", "subtitle": "", "registered": "2023-08-02", "lastWatered": "2026-07-06", "log": [], "info": "", "notes": [{"d": "2026-06-28", "t": "오스모코트"}, {"d": "2026-06-28", "t": "3주기"}, {"d": "2026-06-20", "t": "폴리싱"}, {"d": "2026-06-13", "t": "2주기"}, {"d": "2026-06-08", "t": "1주기"}, {"d": "2026-05-29", "t": "4주기"}, {"d": "2026-05-25", "t": "3주기"}, {"d": "2026-05-19", "t": "1주기"}, {"d": "2026-05-14", "t": "리키다스"}, {"d": "2026-05-09", "t": "2주기"}, {"d": "2026-05-06", "t": "1주기"}, {"d": "2026-04-10", "t": "2023/8월2일"}, {"d": "2025-11-23", "t": "10일 후 분무(소량), 다시 10일 후 저면 관수 (화분의 25%)"}, {"d": "2024-09-02", "t": "하이포넥스"}], "photo": null, "photoRef": "groo16799"}, {"id": "groo16796", "name": "시저", "species": "티타노타 시저", "category": "10~13", "subtitle": "", "registered": "2023-08-17", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-07-03", "t": "4주기"}, {"d": "2026-06-16", "t": "폴리싱"}, {"d": "2026-05-31", "t": "3주기"}, {"d": "2026-05-02", "t": "2주기"}, {"d": "2026-04-21", "t": "1주기"}], "photo": null, "photoRef": "groo16796"}, {"id": "groo16793", "name": "호리더스 드워프 / 12~13일", "species": "호리더스 드워프", "category": "10~13", "subtitle": "", "registered": "2023-08-24", "lastWatered": "2026-07-04", "log": [], "info": "", "notes": [{"d": "2026-07-04", "t": "2주기"}, {"d": "2026-06-24", "t": "폴리싱"}, {"d": "2026-06-13", "t": "1주기"}, {"d": "2026-06-06", "t": "4주기"}, {"d": "2026-05-29", "t": "3주기"}, {"d": "2026-04-03", "t": "뿌리커"}, {"d": "2026-03-22", "t": "미리근"}, {"d": "2026-03-21", "t": "1235에 관수"}, {"d": "2026-03-20", "t": "6일 후 1301(68%감소)"}, {"d": "2026-03-14", "t": "메네델/ 다음 미리근"}, {"d": "2026-03-14", "t": "1216g 건조 /  1490 관수 274"}, {"d": "2026-02-25", "t": "뿌리커"}, {"d": "2026-02-15", "t": "루팅프리미엄"}, {"d": "2026-01-05", "t": "황산 마그네슘"}, {"d": "2025-12-17", "t": "하이포"}, {"d": "2025-11-29", "t": "미리근"}, {"d": "2025-11-19", "t": "마그네슘 엽면시비"}, {"d": "2025-11-16", "t": "마그네슘 엽면시비"}, {"d": "2025-11-13", "t": "리키다스"}], "photo": null, "photoRef": "groo16793"}]}</script>
+
+<script>
+(function () {
+  const KEY = 'plantApp.v2';
+  const DAY = 86400000;
+  const NEW_CAT = '__new__';
+
+  function parseEmbedded(id) {
+    try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; }
+  }
+  let state = load();
+  let activeCat = 'all';
+  let sortMode = 'oldest'; // 첫 화면은 항상 물주기 오래된 순
+  let editingId = null;
+
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY));
+      if (raw && Array.isArray(raw.plants)) return raw;
+    } catch (e) {}
+    return { version: 7, plants: [], categories: [] };
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function uid() { return 'p' + Date.now() + Math.random().toString(36).slice(2, 7); }
+
+  // 구버전 저장 데이터 정리:
+  //  ~v5: 서브타이틀 제거, 이름에 붙은 관리정보 분리
+  //  v6: 메모 뭉치 → 고정 메모(info) + 날짜별 노트(notes) 타임라인
+  function migrate() {
+    if (state.version >= 7) return;
+    const norm = s => String(s || '').replace(/\s+/g, '');
+    state.plants.forEach(p => {
+      if (String(p.id).indexOf('groo') === 0) p.subtitle = '';
+      // 메모 뭉치 → 고정 메모(info) + 날짜별 노트(notes)
+      p.notes = p.notes || [];
+      if (p.memo) {
+        const infoParts = p.info ? [p.info] : [];
+        p.memo.split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
+          const m = /^(\d{4}-\d{2}-\d{2})\s+(.+)$/.exec(line);
+          if (m) p.notes.push({ d: m[1], t: m[2] });
+          else if (infoParts.every(x => norm(x).indexOf(norm(line)) < 0)) infoParts.push(line);
+        });
+        p.info = infoParts.join('\n');
+        delete p.memo;
+      }
+      if (p.info == null) p.info = '';
+      p.notes.sort((a, b) => (a.d < b.d ? 1 : -1));
+    });
+    // 한때 분리했던 이름(" / 12일" 등)을 그루우 원본 그대로 복원.
+    // 원본은 내장 데이터에서 ID로 찾으므로 정확히 일치한다.
+    const seed = loadGrooData();
+    if (seed) {
+      const byId = {};
+      seed.plants.forEach(sp => { byId[sp.id] = sp; });
+      state.plants.forEach(p => {
+        const sp = byId[p.id];
+        if (!sp || sp.name === p.name) return;
+        if (sp.name.indexOf(p.name) !== 0) return; // 사용자가 직접 바꾼 이름은 존중
+        const extra = sp.name.slice(p.name.length).replace(/^\s*\/+\s*/, '').trim();
+        const lines = String(p.info || '').split('\n').filter(Boolean);
+        if (lines.length && norm(lines[0]) === norm(extra)) lines.shift(); // 고정 메모로 옮겼던 부분 제거
+        p.name = sp.name;
+        p.info = lines.join('\n');
+      });
+    }
+    state.version = 7;
+    save();
+  }
+
+  function todayISO() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function daysSince(iso) {
+    if (!iso) return null;
+    const then = new Date(iso + 'T00:00:00');
+    const now = new Date();
+    return Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - then) / DAY);
+  }
+  function relLabel(d) { if (d === null) return '기록 없음'; if (d <= 0) return '오늘'; return d + '일 전'; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  function wateredToday(p) { return p.lastWatered === todayISO(); }
+
+  function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1700);
+  }
+
+  // 앱 내장 확인창 — 샌드박스에서 confirm()/prompt()가 조용히 막히므로 직접 구현
+  const dlgOverlay = document.getElementById('dlgOverlay');
+  const dlgMsg = document.getElementById('dlgMsg');
+  const dlgInput = document.getElementById('dlgInput');
+  let dlgOnOk = null, dlgOnCancel = null;
+  function openDlg(msg, withInput, onOk, onCancel) {
+    dlgMsg.textContent = msg;
+    dlgInput.hidden = !withInput;
+    dlgInput.value = '';
+    dlgOnOk = onOk; dlgOnCancel = onCancel || null;
+    dlgOverlay.classList.add('show');
+    if (withInput) setTimeout(() => dlgInput.focus(), 50);
+  }
+  function closeDlg() { dlgOverlay.classList.remove('show'); dlgOnOk = null; dlgOnCancel = null; }
+  function askConfirm(msg, onOk, onCancel) { openDlg(msg, false, onOk, onCancel); }
+  function askPrompt(msg, onOk, onCancel) { openDlg(msg, true, onOk, onCancel); }
+  document.getElementById('dlgOk').onclick = () => {
+    const cb = dlgOnOk; const val = dlgInput.hidden ? null : dlgInput.value.trim();
+    closeDlg(); if (cb) cb(val);
+  };
+  document.getElementById('dlgCancel').onclick = () => {
+    const cb = dlgOnCancel; closeDlg(); if (cb) cb();
+  };
+  dlgOverlay.onclick = e => {
+    if (e.target !== dlgOverlay) return;
+    const cb = dlgOnCancel; closeDlg(); if (cb) cb();
+  };
+  dlgInput.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('dlgOk').click(); });
+
+  const waterIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2s7 7.5 7 12.5A7 7 0 1 1 5 14.5C5 9.5 12 2 12 2Z"/></svg>';
+  const clockIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+  function categories() {
+    const set = [];
+    (state.categories || []).forEach(c => { if (c && !set.includes(c)) set.push(c); });
+    state.plants.forEach(p => { if (p.category && !set.includes(p.category)) set.push(p.category); });
+    return set;
+  }
+  function species() {
+    return [...new Set(state.plants.map(p => p.species).filter(Boolean))].sort();
+  }
+
+  function renderChips() {
+    const el = document.getElementById('chips');
+    const cats = categories();
+    let html = `<button class="chip ${activeCat === 'all' ? 'active' : ''}" data-cat="all">전체 (${state.plants.length})</button>`;
+    cats.forEach(c => {
+      const n = state.plants.filter(p => p.category === c).length;
+      html += `<button class="chip ${activeCat === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)} (${n})</button>`;
+    });
+    el.innerHTML = html;
+    el.querySelectorAll('.chip').forEach(b => b.onclick = () => { activeCat = b.dataset.cat; renderChips(); renderList(); });
+    document.getElementById('catList').innerHTML = species().map(s => `<option value="${esc(s)}">`).join('');
+  }
+
+  // 카테고리 select 채우기 (+ 새 카테고리 만들기)
+  function fillCategorySelect(sel, current) {
+    const cats = categories();
+    if (current && !cats.includes(current)) cats.unshift(current);
+    sel.innerHTML = '<option value="">(없음)</option>'
+      + cats.map(c => `<option value="${esc(c)}" ${c === current ? 'selected' : ''}>${esc(c)}</option>`).join('')
+      + `<option value="${NEW_CAT}">＋ 새 카테고리 만들기…</option>`;
+    if (!current) sel.value = '';
+  }
+  function handleNewCategory(sel, fallback, onDone) {
+    askPrompt('새 카테고리 이름을 입력하세요', name => {
+      if (name) {
+        if (!state.categories.includes(name)) { state.categories.push(name); save(); }
+        fillCategorySelect(sel, name);
+        if (onDone) onDone(name);
+      } else {
+        fillCategorySelect(sel, fallback);
+        if (onDone) onDone(fallback);
+      }
+    }, () => {
+      fillCategorySelect(sel, fallback);
+      if (onDone) onDone(fallback);
+    });
+  }
+
+  // ---------- 정렬 ----------
+  const SORT_LABELS = { default: '등록순', oldest: '💧 오래된순', newest: '💧 최신순' };
+  function applySort(list) {
+    if (sortMode === 'default') return list;
+    const key = p => { const d = daysSince(p.lastWatered); return d === null ? Infinity : d; };
+    return list.slice().sort((a, b) => sortMode === 'oldest' ? key(b) - key(a) : key(a) - key(b));
+  }
+  const sortBtn = document.getElementById('sortBtn');
+  function syncSortBtn() {
+    sortBtn.textContent = SORT_LABELS[sortMode];
+    sortBtn.classList.toggle('active', sortMode !== 'default');
+  }
+  sortBtn.onclick = () => {
+    sortMode = sortMode === 'oldest' ? 'newest' : sortMode === 'newest' ? 'default' : 'oldest';
+    syncSortBtn(); renderList();
+    toast('정렬: ' + SORT_LABELS[sortMode]);
+  };
+
+  function filtered() {
+    return applySort(state.plants.filter(p => activeCat === 'all' || p.category === activeCat));
+  }
+
+  // ---------- 카테고리 일괄 물주기 ----------
+  document.getElementById('waterAllBtn').onclick = () => {
+    const list = state.plants.filter(p => activeCat === 'all' || p.category === activeCat);
+    const t = todayISO();
+    const targets = list.filter(p => p.lastWatered !== t);
+    const label = activeCat === 'all' ? '전체' : activeCat;
+    if (!targets.length) { toast('이미 모두 오늘 물을 줬어요 💧'); return; }
+    askConfirm(`'${label}' 식물 ${targets.length}개에 오늘 물주기를 기록할까요?`, () => {
+      targets.forEach(p => {
+        p.prevWatered = p.lastWatered;
+        p.lastWatered = t;
+        p.log = p.log || [];
+        if (p.log[0] !== t) p.log.unshift(t);
+      });
+      save(); renderList();
+      toast(`${label} ${targets.length}개 물주기 완료 💧`);
+    });
+  };
+
+  function rowHTML(p) {
+    const dplus = 'D+' + (daysSince(p.registered) ?? 0);
+    const last = daysSince(p.lastWatered);
+    return `<div class="row" data-id="${p.id}">
+      <div class="row-main">
+        <div class="row-name">${esc(p.name)}</div>
+        <div class="row-sub">${esc(String(p.info || '').split('\n')[0] || p.category || '')}</div>
+      </div>
+      <div class="row-stats">
+        <div class="stat"><div class="stat-icon">${clockIcon}</div><div class="stat-label">${dplus}</div></div>
+        <div class="stat"><div class="stat-icon water ${wateredToday(p) ? 'done' : ''}" data-water="${p.id}">${waterIcon}</div><div class="stat-label">${relLabel(last)}</div></div>
+      </div>
+    </div>`;
+  }
+
+  function renderList() {
+    const el = document.getElementById('list');
+    const list = filtered();
+    document.getElementById('count').textContent = list.length + '개';
+    if (!list.length) {
+      el.innerHTML = `<div class="empty">${state.plants.length ? '이 카테고리에 식물이 없어요.' : '아직 등록된 식물이 없어요.<br>+ 버튼으로 등록하거나,<br>⋯ 메뉴에서 그루우 기록을 가져오세요 🌱'}</div>`;
+      return;
+    }
+    el.innerHTML = list.map(rowHTML).join('');
+    el.querySelectorAll('.row').forEach(r => r.onclick = () => openDetail(r.dataset.id));
+    el.querySelectorAll('[data-water]').forEach(w => w.onclick = e => { e.stopPropagation(); toggleWater(w.dataset.water); });
+  }
+
+  // ---------- 물주기 (한 번 더 누르면 취소) ----------
+  function toggleWater(id) {
+    const p = state.plants.find(x => x.id === id);
+    if (!p) return;
+    const t = todayISO();
+    if (wateredToday(p)) {
+      // 취소: 오늘 기록 제거, 이전 날짜 복원
+      p.log = (p.log || []).filter(d => d !== t);
+      p.lastWatered = p.log[0] || p.prevWatered || null;
+      delete p.prevWatered;
+      toast(p.name + ' 물주기 취소했어요 ↩️');
+    } else {
+      p.prevWatered = p.lastWatered;
+      p.lastWatered = t;
+      p.log = p.log || [];
+      if (p.log[0] !== t) p.log.unshift(t);
+      toast(p.name + ' 물주기 완료 💧');
+    }
+    save(); renderList();
+    if (editingId === id) syncDetailWater(p);
+  }
+
+  // ---------- sheets ----------
+  const overlay = document.getElementById('overlay');
+  const sheets = { add: document.getElementById('addSheet'), detail: document.getElementById('detailSheet'), menu: document.getElementById('menuSheet') };
+
+  function closeSheets() {
+    overlay.classList.remove('show');
+    Object.values(sheets).forEach(s => s.classList.remove('show'));
+    editingId = null;
+  }
+  overlay.onclick = closeSheets;
+  document.querySelectorAll('.sheet-close').forEach(b => b.onclick = closeSheets);
+  function openSheet(name) { overlay.classList.add('show'); sheets[name].classList.add('show'); sheets[name].scrollTop = 0; }
+
+  // ---------- 추가 ----------
+  document.getElementById('addBtn').onclick = () => {
+    ['fName', 'fSpecies'].forEach(id => document.getElementById(id).value = '');
+    fillCategorySelect(document.getElementById('fCategory'), activeCat !== 'all' ? activeCat : '');
+    document.getElementById('fRegistered').value = todayISO();
+    renderChips();
+    openSheet('add');
+  };
+  document.getElementById('fCategory').onchange = e => {
+    if (e.target.value === NEW_CAT) handleNewCategory(e.target, '');
+  };
+  document.getElementById('saveAdd').onclick = () => {
+    const name = document.getElementById('fName').value.trim();
+    if (!name) { toast('이름을 입력해주세요'); return; }
+    const cat = document.getElementById('fCategory').value;
+    if (cat && cat !== NEW_CAT && !state.categories.includes(cat)) state.categories.push(cat);
+    state.plants.unshift({
+      id: uid(), name,
+      species: document.getElementById('fSpecies').value.trim(),
+      category: cat === NEW_CAT ? '' : cat,
+      subtitle: '',
+      registered: document.getElementById('fRegistered').value || todayISO(),
+      lastWatered: null, log: [], info: '', notes: [], photo: null, photoRef: null
+    });
+    save(); closeSheets(); renderChips(); renderList(); toast('등록 완료 🌱');
+  };
+
+  // ---------- 상세 ----------
+  function syncDetailWater(p) {
+    document.getElementById('dWater').textContent = relLabel(daysSince(p.lastWatered));
+    const btn = document.getElementById('dWaterBtn');
+    if (wateredToday(p)) { btn.textContent = '↩️ 오늘 물주기 취소'; btn.classList.add('undo'); }
+    else { btn.textContent = '💧 오늘 물 줬어요'; btn.classList.remove('undo'); }
+    renderTimeline(p);
+  }
+
+  // ---------- 타임라인 (물주기 + 노트) ----------
+  function dateLabel(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const thisYear = new Date().getFullYear();
+    return (y !== thisYear ? y + '년 ' : '') + m + '월 ' + d + '일';
+  }
+  function timelineEntries(p) {
+    const entries = [];
+    (p.log || []).forEach(d => entries.push({ d, type: 'water' }));
+    if (p.lastWatered && (p.log || []).indexOf(p.lastWatered) < 0) {
+      entries.push({ d: p.lastWatered, type: 'water', legacy: true });
+    }
+    (p.notes || []).forEach((n, idx) => entries.push({ d: n.d, type: 'note', t: n.t, idx }));
+    entries.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (a.type === 'water' ? -1 : 1)));
+    return entries;
+  }
+  function renderTimeline(p) {
+    const el = document.getElementById('dTimeline');
+    const entries = timelineEntries(p);
+    if (!entries.length) {
+      el.innerHTML = '<div class="tl-empty">아직 기록이 없어요. 물을 주거나 노트를 남겨보세요 🌱</div>';
+      return;
+    }
+    let html = '', lastDate = null;
+    entries.forEach(e => {
+      if (e.d !== lastDate) { html += `<div class="tl-date">${dateLabel(e.d)}</div>`; lastDate = e.d; }
+      if (e.type === 'water') {
+        html += `<div class="tl-item water"><span class="ico">💧</span><span class="txt">물주기</span></div>`;
+      } else {
+        html += `<div class="tl-item"><span class="ico">📝</span><span class="txt">${esc(e.t)}</span><button class="del" data-note="${e.idx}" aria-label="노트 삭제">✕</button></div>`;
+      }
+    });
+    el.innerHTML = html;
+    el.querySelectorAll('[data-note]').forEach(b => b.onclick = () => {
+      const q = currentPlant(); if (!q) return;
+      const idx = Number(b.dataset.note);
+      const n = q.notes[idx];
+      if (!n) return;
+      askConfirm(`'${n.t}' 노트를 삭제할까요?`, () => {
+        const q2 = currentPlant(); if (!q2) return;
+        q2.notes.splice(idx, 1);
+        save(); renderTimeline(q2); toast('노트를 삭제했어요');
+      });
+    });
+  }
+  function addNote() {
+    const p = currentPlant(); if (!p) return;
+    const input = document.getElementById('dNoteInput');
+    const t = input.value.trim();
+    if (!t) { toast('노트 내용을 입력해주세요'); return; }
+    p.notes = p.notes || [];
+    p.notes.unshift({ d: todayISO(), t });
+    p.notes.sort((a, b) => (a.d < b.d ? 1 : -1));
+    input.value = '';
+    save(); renderTimeline(p); toast('노트를 남겼어요 📝');
+  }
+  document.getElementById('dNoteAdd').onclick = addNote;
+  document.getElementById('dNoteInput').addEventListener('keydown', e => { if (e.key === 'Enter') addNote(); });
+  function openDetail(id) {
+    const p = state.plants.find(x => x.id === id);
+    if (!p) return;
+    editingId = id;
+    document.getElementById('dName').value = p.name;
+    fillCategorySelect(document.getElementById('dCategory'), p.category || '');
+    document.getElementById('dInfo').value = p.info || '';
+    document.getElementById('dNoteInput').value = '';
+    document.getElementById('dPlus').textContent = 'D+' + (daysSince(p.registered) ?? 0);
+    syncDetailWater(p);
+    renderChips();
+    openSheet('detail');
+  }
+  function currentPlant() { return state.plants.find(x => x.id === editingId); }
+
+  document.getElementById('dWaterBtn').onclick = () => { if (editingId) toggleWater(editingId); };
+  function bindDetail(id, field, after) {
+    document.getElementById(id).oninput = e => {
+      const p = currentPlant(); if (!p) return;
+      p[field] = e.target.value; save(); if (after) after();
+    };
+  }
+  bindDetail('dName', 'name', renderList);
+  bindDetail('dInfo', 'info', renderList);
+  document.getElementById('dCategory').onchange = e => {
+    const p = currentPlant(); if (!p) return;
+    const apply = val => {
+      const q = currentPlant(); if (!q) return;
+      q.category = val || '';
+      save(); renderChips(); renderList();
+      if (val && val !== '') toast(`'${val}'(으)로 옮겼어요`);
+    };
+    if (e.target.value === NEW_CAT) handleNewCategory(e.target, p.category || '', apply);
+    else apply(e.target.value);
+  };
+  document.getElementById('dDelete').onclick = () => {
+    if (!editingId) return;
+    askConfirm('이 식물을 삭제할까요? 되돌릴 수 없어요.', () => {
+      state.plants = state.plants.filter(x => x.id !== editingId);
+      editingId = null; save(); closeSheets(); renderChips(); renderList(); toast('삭제했어요');
+    });
+  };
+
+  // ---------- backup / restore ----------
+  document.getElementById('menuBtn').onclick = () => openSheet('menu');
+  document.getElementById('exportBtn').onclick = async () => {
+    const json = JSON.stringify(state);
+    const fname = '내식물-백업-' + todayISO() + '.json';
+    // 홈 화면 앱 모드에선 파일 다운로드가 안 돼서 공유 시트를 먼저 시도
+    const file = new File([json], fname, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: '내 식물 백업' });
+        toast('백업 파일을 내보냈어요 ⬇️');
+        return;
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const blob = new Blob([json], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('백업 파일을 내보냈어요 ⬇️');
+  };
+  document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
+  document.getElementById('importInput').onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        if (!data || !Array.isArray(data.plants)) throw new Error('형식 오류');
+        const doRestore = () => {
+          state = { version: data.version || 1, plants: data.plants, categories: data.categories || [] };
+          migrate(); // 옛 백업(사진 내장·서브타이틀)도 현재 구조로 정리
+          save(); activeCat = 'all'; renderChips(); renderList(); closeSheets();
+          toast(`복원 완료 · 식물 ${state.plants.length}개`);
+        };
+        if (state.plants.length) askConfirm('현재 기록을 이 백업으로 덮어쓸까요?', doRestore);
+        else doRestore();
+      } catch (err) { toast('불러오기 실패: 올바른 백업 파일이 아니에요'); }
+    };
+    reader.readAsText(f);
+  };
+  function loadGrooData() {
+    const data = parseEmbedded('grooData');
+    return (data && Array.isArray(data.plants)) ? data : null;
+  }
+  document.getElementById('grooBtn').onclick = () => {
+    const data = loadGrooData();
+    if (!data) { toast('가져오기 실패: 내장 데이터를 찾을 수 없어요'); return; }
+    const doSeed = () => {
+      state = { version: 7, plants: data.plants, categories: data.categories || [] };
+      save(); activeCat = 'all'; renderChips(); renderList(); closeSheets();
+      toast(`그루우 기록 가져오기 완료 · ${state.plants.length}개 🌱`);
+    };
+    if (state.plants.length) askConfirm('현재 기록을 그루우 데이터로 덮어쓸까요?', doSeed);
+    else doSeed();
+  };
+
+  // ---------- init ----------
+  if (!localStorage.getItem(KEY)) {
+    const seed = loadGrooData();
+    if (seed && seed.plants.length) {
+      state = { version: 7, plants: seed.plants, categories: seed.categories || [] };
+      save();
+    }
+  }
+  migrate();
+  syncSortBtn();
+  renderChips();
+  renderList();
+})();
+</script>
+
