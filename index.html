@@ -454,8 +454,13 @@
   const SORT_LABELS = { default: '등록순', oldest: '💧 오래된순', newest: '💧 최신순' };
   function applySort(list) {
     if (sortMode === 'default') return list;
-    const key = p => { const d = daysSince(p.lastWatered); return d === null ? Infinity : d; };
-    return list.slice().sort((a, b) => sortMode === 'oldest' ? key(b) - key(a) : key(a) - key(b));
+    const key = p => { const d = daysSince(p.lastWatered); return d === null ? 1e9 : d; };
+    const tap = p => p.wateredAt || 0; // 같은 날짜끼리는 물주기 누른 순서대로
+    return list.slice().sort((a, b) => {
+      const diff = sortMode === 'oldest' ? key(b) - key(a) : key(a) - key(b);
+      if (diff) return diff;
+      return sortMode === 'oldest' ? tap(a) - tap(b) : tap(b) - tap(a);
+    });
   }
   const sortBtn = document.getElementById('sortBtn');
   function syncSortBtn() {
@@ -480,9 +485,10 @@
     const label = activeCat === 'all' ? '전체' : activeCat;
     if (!targets.length) { toast('이미 모두 오늘 물을 줬어요 💧'); return; }
     askConfirm(`'${label}' 식물 ${targets.length}개에 오늘 물주기를 기록할까요?`, () => {
-      targets.forEach(p => {
+      targets.forEach((p, i) => {
         p.prevWatered = p.lastWatered;
         p.lastWatered = t;
+        p.wateredAt = Date.now() + i; // 목록 순서 유지
         p.log = p.log || [];
         if (p.log[0] !== t) p.log.unshift(t);
       });
@@ -529,10 +535,12 @@
       p.log = (p.log || []).filter(d => d !== t);
       p.lastWatered = p.log[0] || p.prevWatered || null;
       delete p.prevWatered;
+      delete p.wateredAt;
       toast(p.name + ' 물주기 취소했어요 ↩️');
     } else {
       p.prevWatered = p.lastWatered;
       p.lastWatered = t;
+      p.wateredAt = Date.now();
       p.log = p.log || [];
       if (p.log[0] !== t) p.log.unshift(t);
       toast(p.name + ' 물주기 완료 💧');
