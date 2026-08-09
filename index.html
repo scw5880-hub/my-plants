@@ -370,7 +370,24 @@
 
 <script>
 (function () {
+  const BUILD = '20260809130341';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
+
+  // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
+  // 켤 때마다 서버의 최신 빌드 번호를 확인하고, 다르면 새 주소로 다시 불러온다.
+  // (기록은 주소가 아니라 사이트 단위로 저장되므로 그대로 유지된다.)
+  function checkForUpdate() {
+    fetch('version.json?ts=' + Date.now(), { cache: 'no-store' })
+      .then(r => r.ok ? r.json() : null)
+      .then(v => {
+        if (!v || !v.build || v.build === BUILD) return;
+        const url = new URL(location.href);
+        if (url.searchParams.get('v') === v.build) return;  // 이미 시도함 → 무한 새로고침 방지
+        url.searchParams.set('v', v.build);
+        location.replace(url.toString());
+      })
+      .catch(() => {});
+  }
   const DAY = 86400000;
   const NEW_CAT = '__new__';
 
@@ -1096,6 +1113,7 @@
   }
   migrate();
   photoLoadThumbs().then(n => { if (n) renderList(); });
+  checkForUpdate();
   syncSortBtn();
   renderChips();
   renderList();
