@@ -112,6 +112,28 @@
     padding: 4px 10px; border-radius: 999px;
   }
 
+  /* 카테고리 칩 선택기 */
+  .cat-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cat-pick {
+    padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--ink-soft);
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .cat-pick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .cat-pick.new { color: var(--accent-soft-ink); border-style: dashed; }
+
+  /* 카테고리 관리 */
+  .cat-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 2px; border-bottom: 1px solid var(--border);
+  }
+  .cat-row .nm { font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+  .cat-row .cnt { font-size: 12.5px; color: var(--ink-faint); font-weight: 600; margin-right: auto; }
+  .cat-row button {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); font-size: 15px; cursor: pointer;
+  }
+
   /* 사진 뷰어 */
   .viewer {
     position: fixed; inset: 0; z-index: 45; background: rgba(0,0,0,.94);
@@ -119,6 +141,11 @@
   }
   .viewer.show { display: flex; }
   .viewer img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
+  .viewer-del {
+    position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 16px;
+    height: 42px; padding: 0 16px; border-radius: 999px; border: none;
+    background: rgba(255,255,255,.14); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
   .viewer-close {
     position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px;
     width: 42px; height: 42px; border-radius: 50%; border: none;
@@ -269,7 +296,7 @@
   <h2>새 식물 등록</h2>
   <div class="field"><label>이름</label><input type="text" id="fName" placeholder="예: 흑왕환"></div>
   <div class="field"><label>종 / 태그</label><input type="text" id="fSpecies" list="catList" placeholder="예: 흑왕환"></div>
-  <div class="field"><label>카테고리</label><select id="fCategory"></select></div>
+  <div class="field"><label>카테고리</label><div class="cat-picker" id="fCatPicker"></div></div>
   <div class="field"><label>등록일 (입양일)</label><input type="date" id="fRegistered"></div>
   <button class="btn" id="saveAdd">등록하기</button>
 </div>
@@ -278,10 +305,10 @@
 <div class="sheet" id="detailSheet">
   <button class="sheet-close" aria-label="닫기"><span class="bar"></span></button>
   <div class="photo-picker" id="dPhoto"><span id="dPhotoEmpty">📷 사진 없음</span><span class="photo-badge" id="dPhotoBadge" hidden></span></div>
-  <button class="btn ghost" id="dPhotoAdd" style="margin-bottom:16px;">📷 사진 추가 / 바꾸기</button>
-  <input type="file" accept="image/*" id="dPhotoInput" hidden>
+  <button class="btn ghost" id="dPhotoAdd" style="margin-bottom:16px;">📷 사진 추가 (여러 장 가능)</button>
+  <input type="file" accept="image/*" id="dPhotoInput" multiple hidden>
   <div class="field"><label>이름</label><input type="text" id="dName"></div>
-  <div class="field"><label>카테고리 — 바꾸면 그쪽으로 이동해요</label><select id="dCategory"></select></div>
+  <div class="field"><label>카테고리 — 탭하면 그쪽으로 옮겨져요</label><div class="cat-picker" id="dCatPicker"></div></div>
   <div class="detail-stats">
     <div class="detail-stat"><div class="num" id="dPlus">D+0</div><div class="label">등록 후</div></div>
     <div class="detail-stat"><div class="num" id="dWater">오늘</div><div class="label">마지막 물주기</div></div>
@@ -302,7 +329,11 @@
 <!-- 백업/복원 -->
 <div class="sheet" id="menuSheet">
   <button class="sheet-close" aria-label="닫기"><span class="bar"></span></button>
-  <h2>백업 &amp; 복원</h2>
+  <h2>카테고리 관리</h2>
+  <div id="catManage"></div>
+  <button class="btn ghost" id="catAddBtn" style="margin-top:12px;">＋ 새 카테고리 추가</button>
+
+  <h2 style="margin-top:26px;">백업 &amp; 복원</h2>
   <p class="menu-desc">기록은 이 브라우저 안에만 저장돼요. 폰을 바꾸거나 사파리 데이터를 지우기 전에 <b>백업 파일</b>을 내보내 두면, 나중에 그대로 복원할 수 있어요.</p>
   <button class="btn ghost" id="exportBtn">⬇️ 백업 파일 내보내기</button>
   <button class="btn ghost" id="importBtn">⬆️ 백업 파일 불러오기</button>
@@ -313,6 +344,7 @@
 
 <div class="viewer" id="viewer">
   <img id="viewerImg" alt="">
+  <button class="viewer-del" id="viewerDel" hidden>🗑 삭제</button>
   <button class="viewer-close" id="viewerClose">✕</button>
   <button class="viewer-nav prev" id="viewerPrev">‹</button>
   <button class="viewer-nav next" id="viewerNext">›</button>
@@ -347,14 +379,59 @@
     try { return JSON.parse(document.getElementById(id).textContent); } catch (e) { return null; }
   }
   PHOTOS = parseEmbedded('photoManifest') || {};
+  // 내가 찍은 사진은 IndexedDB에 보관한다.
+  // (localStorage에 넣으면 5MB 한도를 넘겨 기록 전체가 저장 실패할 수 있음)
+  const IDB_NAME = 'plantPhotos', IDB_STORE = 'photos';
+  const THUMBS = new Map(); // key -> 작은 사진 (시작할 때 한 번에 로드)
+  let idbPromise = null;
+  function idb() {
+    if (!idbPromise) {
+      idbPromise = new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE, { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      }).catch(e => { console.error('IDB 열기 실패', e); return null; });
+    }
+    return idbPromise;
+  }
+  function idbRun(mode, fn) {
+    return idb().then(db => {
+      if (!db) return null;
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, mode);
+        const req = fn(tx.objectStore(IDB_STORE));
+        tx.oncomplete = () => resolve(req && req.result);
+        tx.onerror = () => reject(tx.error);
+      });
+    });
+  }
+  function photoPut(key, thumb, full) { return idbRun('readwrite', st => st.put({ key, thumb, full })); }
+  function photoGet(key) { return idbRun('readonly', st => st.get(key)); }
+  function photoDel(key) { return idbRun('readwrite', st => st.delete(key)); }
+  function photoLoadThumbs() {
+    return idbRun('readonly', st => st.getAll()).then(rows => {
+      (rows || []).forEach(r => THUMBS.set(r.key, r.thumb));
+      return THUMBS.size;
+    }).catch(e => { console.error('사진 불러오기 실패', e); return 0; });
+  }
+
+  // 갤러리 = [내 사진(최신순)] + [그루우 원본]
   function galleryFor(p) {
     const arr = [];
-    if (p.photo) arr.push(p.photo);
+    (p.photos || []).forEach(key => arr.push({ mine: true, key }));
+    if (p.photo) arr.push({ mine: true, legacy: true, src: p.photo });
     const n = PHOTOS[p.id] || 0;
-    for (let i = 1; i <= n; i++) arr.push(`photos/${p.id}_${i}.webp`);
+    for (let i = 1; i <= n; i++) arr.push({ src: `photos/${p.id}_${i}.webp` });
     return arr;
   }
   function thumbFor(p) {
+    const mine = (p.photos || [])[0];
+    if (mine && THUMBS.has(mine)) return THUMBS.get(mine);
     if (p.photo) return p.photo;
     return (PHOTOS[p.id] || 0) ? `photos/${p.id}_t.webp` : null;
   }
@@ -363,6 +440,7 @@
   let activeCat = 'all';
   let sortMode = 'oldest'; // 첫 화면은 항상 물주기 오래된 순
   let editingId = null;
+  let pendingAddCat = '';
 
   function load() {
     try {
@@ -371,7 +449,14 @@
     } catch (e) {}
     return { version: 7, plants: [], categories: [] };
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+  function save() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {
+      console.error('저장 실패', e);
+      toast('저장 공간이 부족해요. 백업 후 사진을 정리해주세요');
+    }
+  }
   function uid() { return 'p' + Date.now() + Math.random().toString(36).slice(2, 7); }
 
   // 구버전 저장 데이터 정리:
@@ -444,17 +529,17 @@
   const dlgMsg = document.getElementById('dlgMsg');
   const dlgInput = document.getElementById('dlgInput');
   let dlgOnOk = null, dlgOnCancel = null;
-  function openDlg(msg, withInput, onOk, onCancel) {
+  function openDlg(msg, withInput, onOk, onCancel, initial) {
     dlgMsg.textContent = msg;
     dlgInput.hidden = !withInput;
-    dlgInput.value = '';
+    dlgInput.value = initial || '';
     dlgOnOk = onOk; dlgOnCancel = onCancel || null;
     dlgOverlay.classList.add('show');
     if (withInput) setTimeout(() => dlgInput.focus(), 50);
   }
   function closeDlg() { dlgOverlay.classList.remove('show'); dlgOnOk = null; dlgOnCancel = null; }
   function askConfirm(msg, onOk, onCancel) { openDlg(msg, false, onOk, onCancel); }
-  function askPrompt(msg, onOk, onCancel) { openDlg(msg, true, onOk, onCancel); }
+  function askPrompt(msg, onOk, onCancel, initial) { openDlg(msg, true, onOk, onCancel, initial); }
   document.getElementById('dlgOk').onclick = () => {
     const cb = dlgOnOk; const val = dlgInput.hidden ? null : dlgInput.value.trim();
     closeDlg(); if (cb) cb(val);
@@ -494,30 +579,82 @@
     document.getElementById('catList').innerHTML = species().map(s => `<option value="${esc(s)}">`).join('');
   }
 
-  // 카테고리 select 채우기 (+ 새 카테고리 만들기)
-  function fillCategorySelect(sel, current) {
+  // 카테고리 칩 선택기 — iOS 드롭다운이 잘 안 눌려서 탭 방식으로 바꿈
+  function renderCatPicker(el, current, onPick) {
     const cats = categories();
     if (current && !cats.includes(current)) cats.unshift(current);
-    sel.innerHTML = '<option value="">(없음)</option>'
-      + cats.map(c => `<option value="${esc(c)}" ${c === current ? 'selected' : ''}>${esc(c)}</option>`).join('')
-      + `<option value="${NEW_CAT}">＋ 새 카테고리 만들기…</option>`;
-    if (!current) sel.value = '';
-  }
-  function handleNewCategory(sel, fallback, onDone) {
-    askPrompt('새 카테고리 이름을 입력하세요', name => {
-      if (name) {
+    el.innerHTML = `<button type="button" class="cat-pick ${!current ? 'on' : ''}" data-c="">(없음)</button>`
+      + cats.map(c => `<button type="button" class="cat-pick ${c === current ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('')
+      + `<button type="button" class="cat-pick new" data-new="1">＋ 새 카테고리</button>`;
+    el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => onPick(b.dataset.c));
+    el.querySelector('[data-new]').onclick = () => {
+      askPrompt('새 카테고리 이름을 입력하세요', name => {
+        if (!name) return;
         if (!state.categories.includes(name)) { state.categories.push(name); save(); }
-        fillCategorySelect(sel, name);
-        if (onDone) onDone(name);
-      } else {
-        fillCategorySelect(sel, fallback);
-        if (onDone) onDone(fallback);
-      }
-    }, () => {
-      fillCategorySelect(sel, fallback);
-      if (onDone) onDone(fallback);
+        onPick(name);
+      });
+    };
+  }
+
+  function renderAddCats(current) {
+    renderCatPicker(document.getElementById('fCatPicker'), current, c => {
+      pendingAddCat = c;
+      renderAddCats(c);
     });
   }
+
+  // 카테고리 관리 (이름 변경 / 삭제 / 추가)
+  function renderCatManage() {
+    const el = document.getElementById('catManage');
+    const cats = categories();
+    if (!cats.length) {
+      el.innerHTML = '<p class="menu-desc">아직 카테고리가 없어요.</p>';
+      return;
+    }
+    el.innerHTML = cats.map(c => {
+      const n = state.plants.filter(p => p.category === c).length;
+      return `<div class="cat-row">
+        <span class="nm">${esc(c)}</span><span class="cnt">${n}개</span>
+        <button data-ren="${esc(c)}" aria-label="이름 변경">✏️</button>
+        <button data-del="${esc(c)}" aria-label="삭제">🗑</button>
+      </div>`;
+    }).join('');
+    el.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => renameCategory(b.dataset.ren));
+    el.querySelectorAll('[data-del]').forEach(b => b.onclick = () => deleteCategory(b.dataset.del));
+  }
+  function renameCategory(oldName) {
+    askPrompt(`'${oldName}' 의 새 이름을 입력하세요`, name => {
+      if (!name || name === oldName) return;
+      if (categories().includes(name)) { toast('이미 있는 카테고리예요'); return; }
+      state.categories = categories().map(c => (c === oldName ? name : c));
+      state.plants.forEach(p => { if (p.category === oldName) p.category = name; });
+      if (activeCat === oldName) activeCat = name;
+      save(); renderCatManage(); renderChips(); renderList();
+      toast(`'${name}'(으)로 바꿨어요`);
+    }, null, oldName);
+  }
+  function deleteCategory(name) {
+    const n = state.plants.filter(p => p.category === name).length;
+    const msg = n
+      ? `'${name}' 카테고리를 삭제할까요? 식물 ${n}개는 삭제되지 않고 '(없음)'으로 옮겨져요.`
+      : `'${name}' 카테고리를 삭제할까요?`;
+    askConfirm(msg, () => {
+      state.categories = categories().filter(c => c !== name);
+      state.plants.forEach(p => { if (p.category === name) p.category = ''; });
+      if (activeCat === name) activeCat = 'all';
+      save(); renderCatManage(); renderChips(); renderList();
+      toast('카테고리를 삭제했어요');
+    });
+  }
+  document.getElementById('catAddBtn').onclick = () => {
+    askPrompt('새 카테고리 이름을 입력하세요', name => {
+      if (!name) return;
+      if (categories().includes(name)) { toast('이미 있는 카테고리예요'); return; }
+      state.categories.push(name);
+      save(); renderCatManage(); renderChips();
+      toast(`'${name}' 카테고리를 추가했어요`);
+    });
+  };
 
   // ---------- 정렬 ----------
   const SORT_LABELS = { default: '등록순', oldest: '💧 오래된순', newest: '💧 최신순' };
@@ -638,23 +775,22 @@
   // ---------- 추가 ----------
   document.getElementById('addBtn').onclick = () => {
     ['fName', 'fSpecies'].forEach(id => document.getElementById(id).value = '');
-    fillCategorySelect(document.getElementById('fCategory'), activeCat !== 'all' ? activeCat : '');
+    pendingAddCat = activeCat !== 'all' ? activeCat : '';
+    renderAddCats(pendingAddCat);
     document.getElementById('fRegistered').value = todayISO();
     renderChips();
     openSheet('add');
   };
-  document.getElementById('fCategory').onchange = e => {
-    if (e.target.value === NEW_CAT) handleNewCategory(e.target, '');
-  };
+
   document.getElementById('saveAdd').onclick = () => {
     const name = document.getElementById('fName').value.trim();
     if (!name) { toast('이름을 입력해주세요'); return; }
-    const cat = document.getElementById('fCategory').value;
-    if (cat && cat !== NEW_CAT && !state.categories.includes(cat)) state.categories.push(cat);
+    const cat = pendingAddCat || '';
+    if (cat && !state.categories.includes(cat)) state.categories.push(cat);
     state.plants.unshift({
       id: uid(), name,
       species: document.getElementById('fSpecies').value.trim(),
-      category: cat === NEW_CAT ? '' : cat,
+      category: cat,
       subtitle: '',
       registered: document.getElementById('fRegistered').value || todayISO(),
       lastWatered: null, log: [], info: '', notes: [], photo: null, photoRef: null
@@ -734,7 +870,7 @@
     if (!p) return;
     editingId = id;
     document.getElementById('dName').value = p.name;
-    fillCategorySelect(document.getElementById('dCategory'), p.category || '');
+    renderDetailCats(p.category || '');
     syncDetailPhoto(p);
     document.getElementById('dInfo').value = p.info || '';
     document.getElementById('dNoteInput').value = '';
@@ -749,16 +885,29 @@
   const viewer = document.getElementById('viewer');
   const viewerImg = document.getElementById('viewerImg');
   let viewerSrcs = [], viewerIdx = 0;
+  let viewerPlantId = null;
   function openViewer(gid) {
     const p = state.plants.find(x => x.id === gid);
     viewerSrcs = p ? galleryFor(p) : [];
     if (!viewerSrcs.length) return;
+    viewerPlantId = gid;
     viewerIdx = 0;
     syncViewer();
     viewer.classList.add('show');
   }
   function syncViewer() {
-    viewerImg.src = viewerSrcs[viewerIdx];
+    const e = viewerSrcs[viewerIdx];
+    const delBtn = document.getElementById('viewerDel');
+    delBtn.hidden = !e.mine;
+    if (e.key) {
+      viewerImg.src = THUMBS.get(e.key) || '';           // 작은 사진 먼저
+      const want = viewerIdx;
+      photoGet(e.key).then(rec => {                      // 큰 사진은 도착하면 교체
+        if (rec && rec.full && viewerIdx === want) viewerImg.src = rec.full;
+      }).catch(() => {});
+    } else {
+      viewerImg.src = e.src;
+    }
     document.getElementById('viewerCount').textContent = (viewerIdx + 1) + ' / ' + viewerSrcs.length;
     const multi = viewerSrcs.length > 1;
     document.getElementById('viewerPrev').style.display = multi ? '' : 'none';
@@ -780,39 +929,78 @@
   function syncDetailPhoto(p) {
     const dp = document.getElementById('dPhoto');
     const g = galleryFor(p);
-    dp.style.backgroundImage = g.length ? `url(${g[0]})` : '';
+    const first = g.length ? (g[0].key ? (THUMBS.get(g[0].key) || '') : g[0].src) : '';
+    dp.style.backgroundImage = first ? `url(${first})` : '';
     document.getElementById('dPhotoEmpty').hidden = !!g.length;
     const badge = document.getElementById('dPhotoBadge');
     badge.hidden = g.length < 2;
     badge.textContent = '📷 ' + g.length + '장';
   }
-  function resizeImage(file, cb) {
-    const reader = new FileReader();
-    reader.onload = e => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, 480 / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        cb(c.toDataURL('image/jpeg', 0.72));
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = e.target.result;
       };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
   }
+  function scaleTo(img, maxDim, quality) {
+    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.width * scale));
+    c.height = Math.max(1, Math.round(img.height * scale));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', quality);
+  }
+  document.getElementById('viewerDel').onclick = () => {
+    const e = viewerSrcs[viewerIdx];
+    const p = state.plants.find(x => x.id === viewerPlantId);
+    if (!e || !e.mine || !p) return;
+    askConfirm('이 사진을 삭제할까요?', () => {
+      if (e.legacy) { p.photo = null; }
+      else {
+        p.photos = (p.photos || []).filter(k => k !== e.key);
+        THUMBS.delete(e.key);
+        photoDel(e.key).catch(() => {});
+      }
+      save();
+      viewerSrcs = galleryFor(p);
+      if (!viewerSrcs.length) viewer.classList.remove('show');
+      else { viewerIdx = Math.min(viewerIdx, viewerSrcs.length - 1); syncViewer(); }
+      syncDetailPhoto(p); renderList();
+      toast('사진을 삭제했어요');
+    });
+  };
   document.getElementById('dPhoto').onclick = () => { if (editingId) openViewer(editingId); };
   document.getElementById('dPhotoAdd').onclick = () => document.getElementById('dPhotoInput').click();
-  document.getElementById('dPhotoInput').onchange = e => {
-    const f = e.target.files[0]; if (!f) return;
-    const p = currentPlant(); if (!p) return;
-    resizeImage(f, url => {
-      const q = currentPlant(); if (!q) return;
-      q.photo = url;
-      save(); syncDetailPhoto(q); renderList();
-      toast('사진을 저장했어요 📷');
-    });
+  document.getElementById('dPhotoInput').onchange = async e => {
+    const files = [...e.target.files];
     e.target.value = '';
+    if (!files.length || !editingId) return;
+    const pid = editingId;
+    toast(files.length > 1 ? `사진 ${files.length}장 저장 중…` : '사진 저장 중…');
+    let ok = 0;
+    for (const f of files) {                       // 순서대로 → 마지막 사진이 맨 앞(대표)
+      try {
+        const img = await loadImage(f);
+        const key = 'ph' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+        await photoPut(key, scaleTo(img, 200, 0.7), scaleTo(img, 1000, 0.78));
+        const q = state.plants.find(x => x.id === pid);
+        if (!q) break;
+        THUMBS.set(key, scaleTo(img, 200, 0.7));
+        q.photos = q.photos || [];
+        q.photos.unshift(key);                     // 최신이 대표
+        ok++;
+      } catch (err) { console.error('사진 저장 실패', err); }
+    }
+    const q = state.plants.find(x => x.id === pid);
+    if (q) { save(); if (editingId === pid) syncDetailPhoto(q); renderList(); }
+    toast(ok ? `사진 ${ok}장을 저장했어요 📷` : '사진 저장에 실패했어요');
   };
 
   document.getElementById('dWaterBtn').onclick = () => { if (editingId) toggleWater(editingId); };
@@ -824,17 +1012,14 @@
   }
   bindDetail('dName', 'name', renderList);
   bindDetail('dInfo', 'info', renderList);
-  document.getElementById('dCategory').onchange = e => {
-    const p = currentPlant(); if (!p) return;
-    const apply = val => {
+  function renderDetailCats(current) {
+    renderCatPicker(document.getElementById('dCatPicker'), current, val => {
       const q = currentPlant(); if (!q) return;
       q.category = val || '';
-      save(); renderChips(); renderList();
-      if (val && val !== '') toast(`'${val}'(으)로 옮겼어요`);
-    };
-    if (e.target.value === NEW_CAT) handleNewCategory(e.target, p.category || '', apply);
-    else apply(e.target.value);
-  };
+      save(); renderDetailCats(q.category); renderChips(); renderList();
+      toast(val ? `'${val}'(으)로 옮겼어요` : '카테고리를 비웠어요');
+    });
+  }
   document.getElementById('dDelete').onclick = () => {
     if (!editingId) return;
     askConfirm('이 식물을 삭제할까요? 되돌릴 수 없어요.', () => {
@@ -844,7 +1029,7 @@
   };
 
   // ---------- backup / restore ----------
-  document.getElementById('menuBtn').onclick = () => openSheet('menu');
+  document.getElementById('menuBtn').onclick = () => { renderCatManage(); openSheet('menu'); };
   document.getElementById('exportBtn').onclick = async () => {
     const json = JSON.stringify(state);
     const fname = '내식물-백업-' + todayISO() + '.json';
@@ -910,6 +1095,7 @@
     }
   }
   migrate();
+  photoLoadThumbs().then(n => { if (n) renderList(); });
   syncSortBtn();
   renderChips();
   renderList();
