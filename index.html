@@ -199,9 +199,14 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .glass { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px 0 12px; border-radius: 19px; font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; color: #fff; background: rgba(20, 28, 23, .5); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); }
 .glass .ic { width: 19px; height: 19px; }
 .hero .glass { position: absolute; z-index: 2; bottom: 14px; }
-.hero #dPhotoAdd { left: 14px; }
+.hero-acts { position: absolute; z-index: 2; left: 14px; bottom: 14px; display: flex; gap: 8px; }
+.hero-acts .glass { position: relative; bottom: auto; }
+#dPhotoDel { width: 38px; padding: 0; justify-content: center; }
+#dPhotoDel::after { content: ""; position: absolute; inset: -5px -8px -5px -3px; }
 .hero #dPhotoBadge { right: 14px; padding: 0 13px; font-family: var(--num); font-variant-numeric: tabular-nums; }
-.hero.none #dPhotoAdd { left: 50%; bottom: 50%; transform: translate(-50%, 50%); background: var(--surface); color: var(--ink); height: 46px; border-radius: 23px; padding: 0 20px 0 17px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.hero.none .hero-acts { left: 50%; bottom: 50%; transform: translate(-50%, 50%); }
+.hero.none #dPhotoDel { display: none; }
+.hero.none #dPhotoAdd { background: var(--surface); color: var(--ink); height: 46px; border-radius: 23px; padding: 0 20px 0 17px; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .float-x { position: sticky; top: 0; z-index: 4; height: 0; margin: 0 -20px; }
 .float-x button { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; padding: 0; justify-content: center; }
 .float-x .ic { stroke-width: 2.2; }
@@ -253,7 +258,6 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .cell + .cell::before { content: ""; position: absolute; left: 16px; right: 0; top: 0; height: 1px; background: var(--line); }
 button.cell:active { background: var(--fill); }
 .cell .ic { color: var(--ink-2); }
-.cell.danger { color: var(--danger); }
 .cell .cnt { margin-left: -5px; font-family: var(--num); font-size: 15px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .cell .acts { margin-left: auto; margin-right: -10px; display: flex; }
 .cell .acts button { width: 44px; height: 44px; display: grid; place-items: center; }
@@ -360,7 +364,10 @@ button.cell:active { background: var(--fill); }
   <div class="hero" id="dHero">
     <button class="grab sheet-close" aria-label="닫기"></button>
     <div class="slides" id="dPhoto"></div>
-    <button class="glass" id="dPhotoAdd"><svg class="ic"><use href="#i-camera"/></svg>사진 추가</button>
+    <div class="hero-acts">
+      <button class="glass" id="dPhotoAdd"><svg class="ic"><use href="#i-camera"/></svg>사진 추가</button>
+      <button class="glass" id="dPhotoDel" aria-label="이 사진 삭제"><svg class="ic"><use href="#i-trash"/></svg></button>
+    </div>
     <span class="glass" id="dPhotoBadge"></span>
     <input type="file" accept="image/*" id="dPhotoInput" multiple hidden>
   </div>
@@ -397,14 +404,11 @@ button.cell:active { background: var(--fill); }
   <p class="hint">기록과 사진은 이 폰 안에만 저장돼요. 폰을 바꾸기 전에 백업 파일을 내보내 두면, 새 폰에서 사진까지 그대로 불러올 수 있어요.</p>
   <h3 class="lbl">카테고리</h3>
   <div class="group" id="catManage"></div>
-  <h3 class="lbl">초기화</h3>
-  <div class="group"><button class="cell danger" id="grooBtn">그루우 기록으로 되돌리기</button></div>
-  <p class="hint">7월에 그루우에서 가져온 처음 상태로 돌아가요. 그 뒤에 쌓은 기록은 사라져요.</p>
 </section>
 
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
   <div class="slides" id="viewerSlides"></div>
-  <button class="glass sq" id="viewerDel" aria-label="사진 삭제" hidden><svg class="ic"><use href="#i-trash"/></svg></button>
+  <button class="glass sq" id="viewerDel" aria-label="이 사진 삭제"><svg class="ic"><use href="#i-trash"/></svg></button>
   <button class="glass sq" id="viewerClose" aria-label="닫기"><svg class="ic"><use href="#i-x"/></svg></button>
   <span class="glass" id="viewerCount"></span>
 </div>
@@ -428,7 +432,7 @@ button.cell:active { background: var(--fill); }
 
 <script>
 (function () {
-  const BUILD = '20261223043539';   // 배포할 때마다 새 번호로 바뀜
+  const BUILD = '20261223052302';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
 
   // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
@@ -501,20 +505,26 @@ button.cell:active { background: var(--fill); }
     }).catch(e => { console.error('사진 불러오기 실패', e); return 0; });
   }
 
+  // 그루우 사진은 서버에 있는 파일이라, 지우면 그 번호를 식물 기록(p.photosOff)에 적어 두고 안 보여준다. 기록이라 백업에도 담긴다.
+  function grooPhotos(p) {
+    const off = p.photosOff || [], left = [];
+    for (let i = 1; i <= (PHOTOS[p.id] || 0); i++) if (!off.includes(i)) left.push(i);
+    return left;
+  }
   // 갤러리 = [내 사진(최신순)] + [그루우 원본]
   function galleryFor(p) {
     const arr = [];
-    (p.photos || []).forEach(key => arr.push({ mine: true, key }));
-    if (p.photo) arr.push({ mine: true, legacy: true, src: p.photo });
-    const n = PHOTOS[p.id] || 0;
-    for (let i = 1; i <= n; i++) arr.push({ src: `photos/${p.id}_${i}.webp` });
+    (p.photos || []).forEach(key => arr.push({ key }));
+    if (p.photo) arr.push({ legacy: true, src: p.photo });
+    grooPhotos(p).forEach(n => arr.push({ n, src: `photos/${p.id}_${n}.webp` }));
     return arr;
   }
   function thumbFor(p) {
     const mine = (p.photos || [])[0];
     if (mine && THUMBS.has(mine)) return THUMBS.get(mine);
     if (p.photo) return p.photo;
-    return (PHOTOS[p.id] || 0) ? `photos/${p.id}_t.webp` : null;
+    const n = grooPhotos(p)[0];
+    return n ? `photos/${p.id}_${n > 1 ? n + '_t' : 't'}.webp` : null;
   }
 
   let state = load();
@@ -1150,15 +1160,16 @@ button.cell:active { background: var(--fill); }
   }
 
   let heroAt = 0;
-  function syncDetailPhoto(p) {
+  function syncDetailPhoto(p, at = 0) {
     const list = galleryFor(p), badge = $('dPhotoBadge');
     $('dHero').classList.toggle('none', !list.length);
     badge.hidden = list.length < 2;
     heroAt = 0;
     if (!list.length) { $('dPhoto').innerHTML = ''; return; }
-    gallery($('dPhoto'), list, 0, i => { heroAt = i; badge.textContent = `${i + 1} / ${list.length}`; });
+    gallery($('dPhoto'), list, Math.min(at, list.length - 1), i => { heroAt = i; badge.textContent = `${i + 1} / ${list.length}`; });
   }
   $('dPhoto').onclick = () => { if (editingId) openViewer(editingId, heroAt); };
+  $('dPhotoDel').onclick = () => { const p = plant(editingId); if (p) deletePhoto(p.id, galleryFor(p)[heroAt], heroAt); };
 
   const viewer = $('viewer');
   let viewerId = null, viewerList = [], viewerAt = 0;
@@ -1174,29 +1185,30 @@ button.cell:active { background: var(--fill); }
     gallery($('viewerSlides'), viewerList, at, i => {
       viewerAt = i;
       $('viewerCount').textContent = `${i + 1} / ${viewerList.length}`;
-      $('viewerDel').hidden = !viewerList[i].mine;
     });
   }
   function closeViewer() { viewer.classList.remove('show'); root.classList.remove('black'); $('viewerSlides').innerHTML = ''; }
   $('viewerClose').onclick = closeViewer;
-  $('viewerDel').onclick = () => {
-    const e = viewerList[viewerAt], p = plant(viewerId);
-    if (!e || !e.mine || !p) return;
-    askConfirm('이 사진을 삭제할까요?', () => {
-      if (e.legacy) { p.photo = null; }
-      else {
-        p.photos = (p.photos || []).filter(k => k !== e.key);
-        THUMBS.delete(e.key);
-        photoDel(e.key).catch(() => {});
+  $('viewerDel').onclick = () => deletePhoto(viewerId, viewerList[viewerAt], viewerAt);
+  // 휴지통을 누른 순간 보고 있던 사진(e)만 지우고, 그 자리(at)에 다음 사진을 보여준다
+  function deletePhoto(id, e, at) {
+    if (!e) return;
+    askConfirm('이 사진을 삭제할까요?\n이 앱에서만 지워져요.\n아이폰 사진 보관함은 그대로예요.', () => {
+      const p = plant(id); if (!p) return;
+      if (e.key) p.photos = (p.photos || []).filter(k => k !== e.key);
+      else if (e.legacy) p.photo = null;
+      else p.photosOff = [...(p.photosOff || []), e.n];
+      const saved = save();
+      if (saved && e.key) { THUMBS.delete(e.key); photoDel(e.key).catch(() => {}); }  // 기록이 저장된 뒤에 사진을 지운다
+      if (viewer.classList.contains('show')) {
+        viewerList = galleryFor(p);
+        if (viewerList.length) showSlides(Math.min(at, viewerList.length - 1)); else closeViewer();
       }
-      save();
-      viewerList = galleryFor(p);
-      if (!viewerList.length) closeViewer(); else showSlides(Math.min(viewerAt, viewerList.length - 1));
-      if (editingId === p.id) syncDetailPhoto(p);
+      if (editingId === id) syncDetailPhoto(p, at);
       renderList();
-      toast('사진을 삭제했어요');
+      if (saved) toast('사진을 삭제했어요');
     }, null, '삭제', true);
-  };
+  }
 
   function loadImage(file) {
     return new Promise((resolve, reject) => {
@@ -1246,7 +1258,7 @@ button.cell:active { background: var(--fill); }
     toast(ok ? `사진 ${ok}장을 추가했어요` : '사진을 저장하지 못했어요');
   };
 
-  // ==================== 설정: 백업 / 복원 / 초기화 ====================
+  // ==================== 설정: 백업 / 복원 ====================
   $('menuBtn').onclick = () => { renderCatManage(); openSheet('menu'); };
   // 식물들이 가리키는 '내가 추가한 사진' 번호 목록
   function myPhotoKeys(plants) {
@@ -1350,15 +1362,6 @@ button.cell:active { background: var(--fill); }
     const data = parseEmbedded('grooData');
     return (data && Array.isArray(data.plants)) ? data : null;
   }
-  $('grooBtn').onclick = () => {
-    const data = loadGrooData();
-    if (!data) { toast('처음 데이터를 찾을 수 없어요'); return; }
-    askConfirm('처음 상태로 되돌릴까요?\n7월에 그루우에서 가져온 기록만 남고, 그 뒤에 쌓은 기록은 모두 사라져요.', () => {
-      state = { version: 7, plants: data.plants, categories: data.categories || [] };
-      save(); activeCat = 'all'; renderChips(); renderList(); closeSheets();
-      toast('처음 상태로 되돌렸어요');
-    }, null, '되돌리기', true);
-  };
 
   // ==================== 시작 ====================
   if (!localStorage.getItem(KEY)) {
