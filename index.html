@@ -160,6 +160,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
   transition: transform .46s var(--ease), visibility 0s .46s; scrollbar-width: none;
 }
 .sheet::-webkit-scrollbar { display: none; }
+/* 상세에서 글자를 치면 키보드가 화면을 밀어 올려 뒤쪽 목록이 아래로 비친다 → 치는 동안만 목록을 숨긴다 */
+:root:has(#detailSheet :is(input, textarea):focus) main { visibility: hidden; }
 .sheet.show { transform: none; visibility: visible; transition: transform .46s var(--ease); }
 .sheet.drag { transition: none; }
 .sheet-head { position: sticky; top: 0; z-index: 3; margin: 0 -20px; padding: 8px 14px 6px 24px; background: var(--bg); display: grid; grid-template-columns: 1fr 44px; align-items: center; }
@@ -221,14 +223,20 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .since { margin-top: 3px; font-size: 15px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .since b { font-family: var(--num); font-weight: 700; color: var(--ink); }
 
-.wbox { margin-top: 18px; padding: 20px 16px 16px; border-radius: 24px; background: var(--surface); }
+.wbox { margin-top: 18px; padding: 20px 16px 5px; border-radius: 24px; background: var(--surface); }
+.past { display: block; width: 100%; height: 46px; font-size: 14.5px; font-weight: 600; letter-spacing: -.01em; color: var(--ink-2); }
 .wtop { display: flex; align-items: center; gap: 16px; padding: 0 4px 18px; }
 .wtop .drop-svg { width: 45px; height: 52px; flex: none; }
 .wtop .drop-bg { fill: var(--bg); }
 .wtop .drop-line { stroke-width: 1.2; }
 .wdays { font-size: 19px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
 .wdays b { font: 700 36px/1 var(--num); letter-spacing: -.02em; margin-right: 1px; font-variant-numeric: tabular-nums; }
-.wnote { white-space: pre-line; margin-top: 5px; font-size: 14.5px; color: var(--ink-2); }
+.wnote { margin-top: 5px; font-size: 14.5px; color: var(--ink-2); }
+
+.dry { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 0 20px; border-radius: 20px; background: var(--surface); font-weight: 600; letter-spacing: -.015em; transition: box-shadow .15s; }
+.dry:focus-within { box-shadow: 0 0 0 1.5px var(--leaf); }
+.dry input { flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; background: none; outline: 0; text-align: right; font: 700 18px/1.3 var(--num); font-variant-numeric: tabular-nums; }
+.dry input::placeholder { font: 400 16px/1.3 -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink-3); opacity: .85; }
 
 .cats { display: flex; flex-wrap: wrap; gap: 7px; }
 .cat { height: 40px; padding: 0 15px; border-radius: 20px; background: var(--surface); color: var(--ink-2); font-size: 15px; font-weight: 600; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 4px; }
@@ -250,6 +258,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .log li + li { margin-top: -6px; }
 .log .txt { min-width: 0; padding: 10px 0; }
 .log .gap { margin-left: auto; font-size: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.log .w { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; min-height: 44px; text-align: left; }
+.log .gap + .x { margin-left: -4px; }
 .log .mini { width: 13px; height: 15px; fill: var(--water); flex: none; }
 .log .x { margin: 0 -13px 0 auto; width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-3); flex: none; }
 .log .x .ic { width: 15px; height: 15px; }
@@ -275,9 +285,12 @@ button.cell:active { background: var(--fill); }
 .dlg-msg b { display: block; font-size: 18.5px; line-height: 1.4; font-weight: 700; letter-spacing: -.025em; }
 .dlg-msg span { display: block; margin-top: 7px; white-space: pre-line; font-size: 15.5px; line-height: 1.55; color: var(--ink-2); }
 .dlg .input { margin-top: 16px; background: var(--bg); }
+.dlg-when { margin: 9px 6px 0; font-size: 14.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dlg-when.bad { color: var(--danger); }
 .dlg-actions { display: flex; gap: 8px; margin-top: 22px; }
 .dlg-btn { flex: 1; height: 50px; border-radius: 16px; font-size: 16.5px; font-weight: 700; letter-spacing: -.02em; background: var(--fill); color: var(--ink); }
 .dlg-btn.ok { background: var(--leaf); color: var(--on-leaf); }
+.dlg-btn:disabled { opacity: .35; }
 .dlg-btn.ok.danger { background: var(--danger); color: var(--on-danger); }
 .dlg-list { margin: 14px -4px -4px; }
 .dlg-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 52px; padding: 0 10px; border-radius: 14px; font-size: 16.5px; font-weight: 500; letter-spacing: -.015em; }
@@ -381,7 +394,10 @@ button.cell:active { background: var(--fill); }
   <div class="wbox" id="dWaterBox">
     <div class="wtop"><span id="dDrop"></span><div><p class="wdays" id="dWater"></p><p class="wnote" id="dWaterNote"></p></div></div>
     <button class="btn water" id="dWaterBtn"></button>
+    <button class="past" id="dWaterPast">지난 날짜로 기록</button>
   </div>
+
+  <label class="dry"><span>건조 무게</span><input type="text" inputmode="decimal" id="dDry" placeholder="입력" autocomplete="off" enterkeyhint="done"></label>
 
   <h3 class="lbl">고정 메모</h3>
   <textarea class="input" id="dInfo" rows="1" placeholder="첫 화면 이름 아래에 보여요" aria-label="고정 메모"></textarea>
@@ -421,6 +437,8 @@ button.cell:active { background: var(--fill); }
   <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgMsg">
     <div class="dlg-msg" id="dlgMsg"></div>
     <input class="input" type="text" id="dlgInput" autocomplete="off" enterkeyhint="done" hidden>
+    <input class="input" type="date" id="dlgDate" aria-label="물 준 날" hidden>
+    <p class="dlg-when" id="dlgWhen" role="status" hidden></p>
     <div class="dlg-list" id="dlgList" hidden></div>
     <div class="dlg-actions" id="dlgActs">
       <button class="dlg-btn" id="dlgCancel">취소</button>
@@ -436,7 +454,7 @@ button.cell:active { background: var(--fill); }
 
 <script>
 (function () {
-  const BUILD = '20261223054530';   // 배포할 때마다 새 번호로 바뀜
+  const BUILD = '20261223061843';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
 
   // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
@@ -600,10 +618,8 @@ button.cell:active { background: var(--fill); }
     save();
   }
 
-  function todayISO() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
+  function isoOf(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function todayISO() { return isoOf(new Date()); }
   function daysSince(iso) {
     if (!iso) return null;
     const then = new Date(iso + 'T00:00:00');
@@ -644,7 +660,7 @@ button.cell:active { background: var(--fill); }
   }
 
   // 앱 내장 확인창 — 브라우저 기본 팝업은 홈 화면 앱에서 막히는 일이 있어 직접 만든다.
-  const dlgOverlay = $('dlgOverlay'), dlgInput = $('dlgInput');
+  const dlgOverlay = $('dlgOverlay'), dlgInput = $('dlgInput'), dlgDate = $('dlgDate');
   let dlgOnOk = null, dlgOnCancel = null;
   function openDlg(msg, withInput, onOk, onCancel, initial, opts = {}) {
     // 첫 줄(한 줄뿐이면 첫 문장)이 제목, 나머지가 설명
@@ -656,12 +672,13 @@ button.cell:active { background: var(--fill); }
     $('dlgActs').hidden = !!opts.list; $('dlgList').hidden = !opts.list;
     $('toast').classList.remove('show');   // 진행 표시가 확인창과 겹치지 않게
     dlgInput.hidden = !withInput; dlgInput.value = initial || '';
+    dlgDate.hidden = $('dlgWhen').hidden = !opts.date; $('dlgOk').disabled = false;
     dlgOnOk = onOk; dlgOnCancel = onCancel || null;
     dlgOverlay.classList.add('show'); root.classList.add('ask');
     dlgOverlay.classList.toggle('typing', withInput);
     if (withInput) dlgInput.focus({ preventScroll: true }); // 탭한 그 순간에 불러야 iOS가 키보드를 올려준다
   }
-  function closeDlg() { dlgOverlay.classList.remove('show'); root.classList.remove('ask'); dlgInput.blur(); dlgOnOk = null; dlgOnCancel = null; }
+  function closeDlg() { dlgOverlay.classList.remove('show'); root.classList.remove('ask'); dlgInput.blur(); dlgDate.blur(); dlgOnOk = null; dlgOnCancel = null; }
   function askConfirm(msg, onOk, onCancel, okLabel, danger) { openDlg(msg, false, onOk, onCancel, '', { ok: okLabel, danger }); }
   function askPrompt(msg, onOk, onCancel, initial, okLabel) { openDlg(msg, true, onOk, onCancel, initial, { ok: okLabel }); }
   function notice(msg) { openDlg(msg, false, null, null, '', { single: true }); }
@@ -671,6 +688,18 @@ button.cell:active { background: var(--fill); }
       `<button data-v="${esc(v)}" class="${v === current ? 'on' : ''}">${esc(label)}${v === current ? ic('check') : ''}</button>`).join('');
     $('dlgList').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { closeDlg(); onPick(b.dataset.v); } };
   }
+  // 날짜를 고르는 확인창. check(날짜)가 { title }이면 제목을 바꾸고, { bad }면 이유를 보여주고 확인을 막는다.
+  function askDate(value, ok, check, onOk) {
+    openDlg(check(value).title || '날짜를 골라 주세요', false, () => onOk(dlgDate.value), null, '', { ok, date: true });
+    const show = () => {
+      const d = dlgDate.value, ago = d && daysSince(d);
+      const r = !d ? { bad: '날짜를 골라 주세요' } : ago < 0 ? { bad: '아직 오지 않은 날이에요' } : check(d);
+      if (r.title) $('dlgMsg').innerHTML = `<b>${esc(r.title)}</b>`;
+      $('dlgWhen').textContent = r.bad || `${ago > 1 ? ago + '일 전' : ago ? '어제' : '오늘'} · ${'일월화수목금토'[day(d).getDay()]}요일`;
+      $('dlgWhen').classList.toggle('bad', !!r.bad); $('dlgOk').disabled = !!r.bad;
+    };
+    dlgDate.max = todayISO(); dlgDate.value = value; dlgDate.oninput = dlgDate.onchange = show; show();
+  }
   const dismissDlg = () => { const cb = dlgOnCancel; closeDlg(); if (cb) cb(); };
   $('dlgOk').onclick = () => { const cb = dlgOnOk, val = dlgInput.hidden ? null : dlgInput.value.trim(); closeDlg(); if (cb) cb(val); };
   $('dlgCancel').onclick = dismissDlg;
@@ -678,19 +707,11 @@ button.cell:active { background: var(--fill); }
   dlgInput.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgOk').click(); });
 
   // ==================== 물방울 ====================
-  // 주기(일)는 이름에 적은 "12일" → 카테고리 "6~9일" → 그동안 물 준 간격 → 같은 카테고리 식물들의 보통 주기 순서로 찾는다.
+  // 주기(일)는 이름에 적은 "12일" → 없으면 그 식물에 실제로 물 준 간격(최근 6번의 가운데 값). 카테고리 이름으로는 추측하지 않는다.
   function cycleOf(p) {
-    const own = ownCycle(p); if (own) return own;
-    const usual = list => { const a = list.map(ownCycle).filter(Boolean).map(c => c.min).sort((x, y) => x - y); return a[a.length >> 1]; };
-    const near = p.category && usual(state.plants.filter(q => q.category === p.category)), any = near || usual(state.plants);
-    return any ? { min: any, max: any, text: `${near ? '같은 카테고리' : '다른 식물'} 기준 ${any}일 주기`, guess: true } : null;
-  }
-  function ownCycle(p) {
     const inName = /(\d{1,3})\s*(?:[~\-]\s*(\d{1,3}))?\s*일/.exec(p.name || '');
     if (inName && !/월\s*$/.test(p.name.slice(0, inName.index))) return cycle(inName);
-    const inCat = /^\s*(\d{1,3})\s*(?:[~\-]\s*(\d{1,3}))?\s*일?\s*$/.exec(p.category || '');
-    if (inCat) return cycle(inCat);
-    const days = [...new Set([p.lastWatered, ...(p.log || [])].filter(Boolean))].sort().reverse().slice(0, 7);
+    const days = waterDates(p).slice(0, 7);
     const gaps = days.slice(1).map((d, i) => Math.round((day(days[i]) - day(d)) / DAY)).sort((a, b) => a - b);
     if (gaps.length < 2) return null;
     const mid = gaps[gaps.length >> 1];
@@ -700,12 +721,35 @@ button.cell:active { background: var(--fill); }
 
   const DROP = 'M12 1.8c.5 0 .9.2 1.2.6C15.6 5.5 21 12.7 21 17.9a9 9 0 0 1-18 0C3 12.7 8.4 5.5 10.8 2.4c.3-.4.7-.6 1.2-.6Z';
   const dropSVG = `<svg class="drop-svg" viewBox="0 0 24 28" aria-hidden="true"><g clip-path="url(#dropClip)"><rect class="drop-bg" width="24" height="28"/><g class="drop-lv"><path class="drop-wave" d="M-24 1.6q6-3.2 12 0t12 0 12 0 12 0V36H-24Z"/></g></g><path class="drop-line" d="${DROP}"/></svg>`;
-  // full: 오늘 물 줌 · part: 아직 남음 · dry: 줄 때가 됨 · none: 기록 없음
+  // full: 오늘 물 줌 · part: 아직 남음 · dry: 줄 때가 됨 · none: 기록이 없거나 아직 간격을 모름
   function paintDrop(el, p) {
     const d = daysSince(p.lastWatered), c = cycleOf(p);
     const lv = wateredToday(p) ? 1 : d === null || !c ? 0 : 1 - d / c.min;
     el.dataset.s = wateredToday(p) ? 'full' : lv > 0 ? 'part' : d !== null && c ? 'dry' : 'none';
     el.style.setProperty('--y', (lv <= 0 ? 30 : 22 - lv * 24).toFixed(1) + 'px');
+  }
+
+  // ==================== 건조 무게 ====================
+  const gram = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }) + 'g';
+  // 고정 메모에 "건조 501", "완전건조 1216g", "405g 완전건조"처럼 적어 둔 무게를 찾는다. 날짜(10/30)나 "건조 7일"은 무게가 아니다.
+  function dryInMemo(text) {
+    const s = String(text || ''), num = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)(\\s*(?:kg|g|그램))?';
+    const find = (re, skip) => {
+      for (const m of s.matchAll(re)) {
+        const rest = s.slice(m.index + m[0].length), kg = /k/i.test(m[3] || ''), g = Math.round(parseFloat(m[2].replace(/,/g, '')) * (kg ? 1000 : 1) * 10) / 10;
+        if (g >= 20 && g < 1e5 && !(skip && skip.test(rest))) return { g, kg, at: m.index + m[1].length, len: m[2].length };
+      }
+      return null;
+    };
+    const days = '^\\s*(?:[~\\-]\\s*\\d+\\s*)?(?:월|일|주|번|회|년|시|분|차|개|도|%|cm|ml)';
+    const after = new RegExp('(건조\\s*(?:무게|중량)?\\s*[:=]?\\s*)' + num, 'gi'), before = new RegExp('(^|[^\\d/.,~\\-])' + num + '\\s*\\(?\\s*(?:완전\\s*)?건조', 'gi');
+    return find(after, new RegExp(days + '|^\\s*\\(?\\s*관수', 'i')) || find(before) || find(after, new RegExp(days, 'i'));
+  }
+  // 메모에 이미 적어 둔 건조 무게는 새 칸에도 채워 준다. 메모 글자는 건드리지 않는다.
+  function adoptDry() {
+    let found = 0;
+    state.plants.forEach(p => { const m = p.dry === undefined && dryInMemo(p.info); if (m) { p.dry = m.g; found++; } });
+    if (found) save();
   }
 
   // ==================== 첫 화면 ====================
@@ -762,7 +806,8 @@ button.cell:active { background: var(--fill); }
   }
   function paintRow(r, p) {
     r.name.textContent = p.name;
-    const memo = String(p.info || '').split('\n')[0] || (p.category === activeCat ? '' : p.category || '');
+    const line = String(p.info || '').split('\n')[0].trim(), dry = p.dry && !dryInMemo(line) ? '건조 ' + gram(p.dry) : '';
+    const memo = [line, dry].filter(Boolean).join(' · ') || (p.category === activeCat ? '' : p.category || '');
     const plus = daysSince(p.registered);
     r.memo.textContent = memo; r.memo.hidden = !memo;
     r.dplus.textContent = plus === null ? '' : 'D+' + plus;
@@ -824,25 +869,27 @@ button.cell:active { background: var(--fill); }
   };
 
   // ==================== 물주기 ====================
-  function markWatered(p, order = 0) {
-    const t = todayISO();
-    p.prevWatered = p.lastWatered;
-    p.lastWatered = t;
-    p.wateredAt = Date.now() + order; // 누른 순서
-    p.log = p.log || [];
-    if (p.log[0] !== t) p.log.unshift(t);
+  // 물 준 날짜들(최신순). 그루우에서 가져온 마지막 날짜는 log에 없고 lastWatered·prevWatered에만 있을 수 있어서 같이 모은다.
+  // (prevWatered는 log보다 앞선 날짜일 때만 — log에 있는 기간의 날짜라면 log가 맞다)
+  function waterDates(p) {
+    const log = p.log || [], prev = log.some(d => d <= p.prevWatered) ? null : p.prevWatered;
+    return [...new Set([p.lastWatered, prev, ...log].filter(Boolean))].sort().reverse();
   }
-  function unmarkWatered(p) { // 오늘 기록을 지우고 이전 날짜로 되돌린다
-    const t = todayISO();
-    p.log = (p.log || []).filter(d => d !== t);
-    p.lastWatered = p.log[0] || p.prevWatered || null;
+  function setWaterDates(p, dates, order) {
+    const before = p.lastWatered;
+    p.log = [...new Set(dates)].sort().reverse();
+    p.lastWatered = p.log[0] || null;
     delete p.prevWatered;
-    delete p.wateredAt;
+    if (p.lastWatered === before) return;
+    // 같은 날짜끼리는 누른 순서대로 늘어선다. 취소하면 순서도 원래대로 돌아가게 예전 값을 남겨 둔다.
+    if (order === undefined) { p.wateredAt = p.prevAt; delete p.prevAt; } else { p.prevAt = p.wateredAt; p.wateredAt = Date.now() + order; }
   }
+  const addWater = (p, d, order = 0) => setWaterDates(p, [d, ...waterDates(p)], order);
+  const removeWater = (p, d) => setWaterDates(p, waterDates(p).filter(x => x !== d));
   function toggleWater(id) {
     const p = plant(id); if (!p) return;
     const on = !wateredToday(p);
-    if (on) markWatered(p); else unmarkWatered(p);
+    if (on) addWater(p, todayISO()); else removeWater(p, todayISO());
     save();
     showWatered([p], on, editingId ? 500 : 1500);
     if (!editingId) toast(`${nameHead(p.name)}${on ? '에 물 줬어요' : ' 물주기를 취소했어요'}`, on ? { label: '되돌리기', run: () => { const q = plant(id); if (q && wateredToday(q)) toggleWater(id); } } : null);
@@ -865,18 +912,22 @@ button.cell:active { background: var(--fill); }
     }, delay);
   }
   $('waterAllBtn').onclick = () => {
-    const targets = filtered().filter(p => !wateredToday(p));
-    const label = activeCat === 'all' ? '전체' : activeCat;
-    if (!targets.length) { toast('오늘은 이미 모두 물을 줬어요'); return; }
-    askConfirm(`${label} 식물 ${targets.length}개에 물 줬나요?\n오늘 날짜로 한꺼번에 기록해요.`, () => {
-      targets.forEach(markWatered);
-      save(); showWatered(targets, true, 900);
+    const list = filtered(), label = activeCat === 'all' ? '전체' : activeCat;
+    const left = d => list.filter(p => !p.lastWatered || p.lastWatered < d); // 그날이나 그 뒤에 이미 물 준 식물은 뺀다
+    if (!left(todayISO()).length) { toast('오늘은 이미 모두 물을 줬어요'); return; }
+    askDate(todayISO(), '기록하기', d => {
+      const n = left(d).length;
+      return n ? { title: `${label} 식물 ${n}개에 물 줬나요?` } : { bad: '그 뒤로 모두 물을 줬어요' };
+    }, d => {
+      const targets = left(d), now = d === todayISO();
+      targets.forEach((p, i) => addWater(p, d, i));
+      save(); showWatered(targets, now, 900);
       const ids = targets.map(p => p.id);
-      toast(`${ids.length}개에 물 줬어요`, { label: '되돌리기', run: () => {
-        const back = ids.map(plant).filter(p => p && wateredToday(p));
-        back.forEach(unmarkWatered); save(); showWatered(back, false, 500); toast('모두 취소했어요');
+      toast(now ? `${ids.length}개에 물 줬어요` : `${ids.length}개에 ${longDate(d)} 물주기를 기록했어요`, { label: '되돌리기', run: () => {
+        const back = ids.map(plant).filter(p => p && waterDates(p).includes(d));
+        back.forEach(p => removeWater(p, d)); save(); showWatered(back, false, 500); toast('모두 취소했어요');
       } });
-    }, null, '기록하기');
+    });
   };
 
   // ==================== 아래에서 올라오는 화면 ====================
@@ -1032,6 +1083,7 @@ button.cell:active { background: var(--fill); }
     renderDetailCats(p.category || '');
     syncDetailPhoto(p);
     syncDetailWater(p);
+    syncDry(p);
     openSheet('detail');
     fit($('dName')); fit($('dInfo'));
   }
@@ -1049,8 +1101,31 @@ button.cell:active { background: var(--fill); }
         const p = plant(editingId); if (!p || ta.value.trim() || !before.trim()) return;
         ta.value = p.name = before; save(); fit(ta); renderList();
       });
+    } else {
+      ta.addEventListener('blur', () => {
+        const p = plant(editingId), was = dryInMemo(before), now = dryInMemo(ta.value);
+        if (p && now && (!was || was.g !== now.g)) { p.dry = now.g; save(); syncDry(p); renderList(); }
+      });
     }
   });
+  // 건조 무게 칸과 메모에 적은 "건조 501"은 서로 따라간다 → 어느 쪽을 고쳐도 첫 화면에 옛 숫자가 남지 않는다
+  function syncDry(p) { $('dDry').value = p.dry ? gram(p.dry) : ''; }
+  $('dDry').addEventListener('focus', e => { const el = e.target; el.value = el.value.replace(/[^\d.]/g, ''); setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); });
+  $('dDry').addEventListener('input', e => {
+    const p = plant(editingId); if (!p) return;
+    const g = Math.round(parseFloat(e.target.value.replace(/[^\d.]/g, '')) * 10) / 10;
+    p.dry = g > 0 && g < 1e5 ? g : 0; save(); renderList();
+  });
+  $('dDry').addEventListener('blur', () => {
+    const p = plant(editingId); if (!p) return;
+    const m = p.dry && dryInMemo(p.info);
+    if (m && m.g !== p.dry) {
+      p.info = p.info.slice(0, m.at) + (m.kg ? p.dry / 1000 : p.dry) + p.info.slice(m.at + m.len);
+      $('dInfo').value = p.info; fit($('dInfo')); save(); renderList();
+    }
+    syncDry(p);
+  });
+  $('dDry').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
   function renderDetailCats(current) {
     renderCatPicker($('dCatPicker'), current, val => { if (val !== current) moveTo(editingId, val, current); });
   }
@@ -1073,19 +1148,28 @@ button.cell:active { background: var(--fill); }
     paintDrop($('dWaterBox'), p);
     $('dWaterBox').classList.toggle('pour', !!pour);
     $('dWater').innerHTML = d === null ? '아직 물 준 기록이 없어요' : on ? '오늘 물 줬어요' : `<b>${d}</b>일 전`;
-    $('dWaterNote').textContent = d === null ? (ownCycle(p) || { text: '첫 물주기를 기록해 보세요' }).text
-      : c ? nextWater(d, c) + (c.guess ? '\n' : ' · ') + c.text : longDate(p.lastWatered);
+    $('dWaterNote').textContent = d === null ? (c || { text: '첫 물주기를 기록해 보세요' }).text
+      : c ? `${nextWater(d, c)} · ${c.text}` : longDate(p.lastWatered);
     $('dWaterBtn').textContent = on ? '물주기 취소' : '물 줬어요';
     $('dWaterBtn').classList.toggle('done', on);
     renderTimeline(p);
   }
   $('dWaterBtn').onclick = () => { if (editingId) toggleWater(editingId); };
+  function daysAgo(n) { const t = new Date(); return isoOf(new Date(t.getFullYear(), t.getMonth(), t.getDate() - n)); }
+  const taken = (p, d) => waterDates(p).includes(d) && '이미 기록된 날이에요';
+  // 물 준 날짜가 바뀐 뒤 상세 화면과 첫 화면을 같이 고친다
+  function waterChanged(p) { save(); if (editingId === p.id) syncDetailWater(p); renderList(); }
+  $('dWaterPast').onclick = () => {
+    const p = plant(editingId); if (!p) return;
+    let n = 1; while (taken(p, daysAgo(n))) n++; // 어제부터 거슬러 올라가 아직 기록이 없는 날을 먼저 보여준다
+    askDate(daysAgo(n), '기록하기', d => ({ title: '언제 물 줬나요?', bad: taken(p, d) }), d => {
+      addWater(p, d); waterChanged(p);
+      toast(`${longDate(d)} 물주기를 기록했어요`, { label: '되돌리기', run: () => { removeWater(p, d); waterChanged(p); } });
+    });
+  };
 
   function timelineEntries(p) {
-    const entries = [];
-    (p.log || []).forEach(d => entries.push({ d, type: 'water' }));
-    if (p.lastWatered && (p.log || []).indexOf(p.lastWatered) < 0) entries.push({ d: p.lastWatered, type: 'water' });
-    entries.sort((a, b) => (a.d < b.d ? 1 : -1));
+    const entries = waterDates(p).map(d => ({ d, type: 'water' }));
     entries.forEach((e, i) => { if (entries[i + 1]) e.gap = Math.round((day(e.d) - day(entries[i + 1].d)) / DAY); });
     (p.notes || []).forEach((n, idx) => entries.push({ d: n.d, type: 'note', t: n.t, idx }));
     return entries.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (a.type === 'water' ? -1 : 1) - (b.type === 'water' ? -1 : 1)));
@@ -1103,13 +1187,24 @@ button.cell:active { background: var(--fill); }
         last = e.d;
       }
       html += e.type === 'water'
-        ? `<li><svg class="mini" viewBox="0 0 24 28" aria-hidden="true"><path d="${DROP}"/></svg><span class="txt">물주기</span>${e.gap ? `<span class="gap">${e.gap}일 만에</span>` : ''}</li>`
+        ? `<li><button class="w" data-move="${e.d}" aria-label="${longDate(e.d)} 물주기, 날짜 바꾸기"><svg class="mini" viewBox="0 0 24 28" aria-hidden="true"><path d="${DROP}"/></svg>물주기</button>${e.gap ? `<span class="gap">${e.gap}일 만에</span>` : ''}<button class="x" data-unwater="${e.d}" aria-label="${longDate(e.d)} 물주기 기록 삭제">${ic('x')}</button></li>`
         : `<li><span class="txt">${esc(e.t)}</span><button class="x" data-note="${e.idx}" aria-label="노트 삭제">${ic('x')}</button></li>`;
     });
     el.innerHTML = html + '</ul></div>';
   }
   $('dTimeline').onclick = e => {
-    const b = e.target.closest('[data-note]'), p = plant(editingId); if (!b || !p) return;
+    const b = e.target.closest('button'), p = plant(editingId); if (!b || !p) return;
+    const { move, unwater } = b.dataset;
+    if (move) {
+      askDate(move, '바꾸기', d => ({ title: '물 준 날짜 바꾸기', bad: d !== move && taken(p, d) }), d => {
+        if (d === move) return;
+        const change = (from, to) => { setWaterDates(p, waterDates(p).map(x => x === from ? to : x), 0); waterChanged(p); };
+        change(move, d);
+        toast(`${longDate(d)}로 바꿨어요`, { label: '되돌리기', run: () => change(d, move) });
+      });
+      return;
+    }
+    if (unwater) { askConfirm(`물주기 기록을 삭제할까요?\n${longDate(unwater)}`, () => { removeWater(p, unwater); waterChanged(p); }, null, '삭제', true); return; }
     const idx = Number(b.dataset.note), n = p.notes[idx]; if (!n) return;
     askConfirm(`노트를 삭제할까요?\n${n.t}`, () => {
       const q = plant(editingId); if (!q) return;
@@ -1359,6 +1454,7 @@ button.cell:active { background: var(--fill); }
       }
       state = { version: data.version || 1, plants: data.plants, categories: data.categories || [] };
       migrate(); // 옛 백업(사진 내장·서브타이틀)도 현재 구조로 정리
+      adoptDry();
       if (!save()) return;
       activeCat = 'all'; renderChips(); renderList(); closeSheets();
       notice(`불러왔어요.\n식물 ${state.plants.length}개 · 내가 추가한 사진 ${count - failed}장`
@@ -1379,6 +1475,7 @@ button.cell:active { background: var(--fill); }
     }
   }
   migrate();
+  adoptDry();
   photoLoadThumbs().then(() => { thumbsReady = true; renderList(); });
   checkForUpdate();
   renderSort();
