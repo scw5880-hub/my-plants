@@ -252,7 +252,7 @@
     width: 100%; max-width: 320px; background: var(--surface);
     border-radius: 18px; box-shadow: var(--shadow); padding: 20px;
   }
-  .dlg-msg { font-size: 15.5px; font-weight: 600; line-height: 1.55; margin-bottom: 16px; overflow-wrap: anywhere; }
+  .dlg-msg { white-space: pre-line; font-size: 15.5px; font-weight: 600; line-height: 1.55; margin-bottom: 16px; overflow-wrap: anywhere; }
   .dlg input {
     width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--border);
     background: var(--bg); color: var(--ink); font-size: 15px; margin-bottom: 16px;
@@ -334,7 +334,7 @@
   <button class="btn ghost" id="catAddBtn" style="margin-top:12px;">＋ 새 카테고리 추가</button>
 
   <h2 style="margin-top:26px;">백업 &amp; 복원</h2>
-  <p class="menu-desc">기록은 이 브라우저 안에만 저장돼요. 폰을 바꾸거나 사파리 데이터를 지우기 전에 <b>백업 파일</b>을 내보내 두면, 나중에 그대로 복원할 수 있어요.</p>
+  <p class="menu-desc">기록과 사진은 이 폰 안에만 저장돼요. 폰을 바꾸기 전에 <b>백업 파일</b>을 내보내 두면, 새 폰에서 사진까지 그대로 불러올 수 있어요.</p>
   <button class="btn ghost" id="exportBtn">⬇️ 백업 파일 내보내기</button>
   <button class="btn ghost" id="importBtn">⬆️ 백업 파일 불러오기</button>
   <input type="file" accept="application/json,.json" id="importInput" hidden>
@@ -370,7 +370,7 @@
 
 <script>
 (function () {
-  const BUILD = '20260809130341';   // 배포할 때마다 새 번호로 바뀜
+  const BUILD = '20261223034548';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
 
   // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
@@ -412,19 +412,25 @@
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
-      }).catch(e => { console.error('IDB 열기 실패', e); return null; });
+      }).catch(e => { console.error('IDB 열기 실패', e); idbPromise = null; return null; });
     }
     return idbPromise;
   }
-  function idbRun(mode, fn) {
+  function idbRun(mode, fn, retried) {
     return idb().then(db => {
-      if (!db) return null;
+      if (!db) throw new Error('사진 저장소를 열 수 없음');
       return new Promise((resolve, reject) => {
         const tx = db.transaction(IDB_STORE, mode);
         const req = fn(tx.objectStore(IDB_STORE));
         tx.oncomplete = () => resolve(req && req.result);
         tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
       });
+    }).catch(err => {
+      // 앱을 오래 내려두면 iOS가 연결을 끊는 일이 있어서, 새로 열어 한 번만 더 해본다.
+      if (retried) throw err;
+      idbPromise = null;
+      return idbRun(mode, fn, true);
     });
   }
   function photoPut(key, thumb, full) { return idbRun('readwrite', st => st.put({ key, thumb, full })); }
@@ -469,9 +475,11 @@
   function save() {
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
+      return true;
     } catch (e) {
       console.error('저장 실패', e);
       toast('저장 공간이 부족해요. 백업 후 사진을 정리해주세요');
+      return false;
     }
   }
   function uid() { return 'p' + Date.now() + Math.random().toString(36).slice(2, 7); }
@@ -546,8 +554,11 @@
   const dlgMsg = document.getElementById('dlgMsg');
   const dlgInput = document.getElementById('dlgInput');
   let dlgOnOk = null, dlgOnCancel = null;
-  function openDlg(msg, withInput, onOk, onCancel, initial) {
+  function openDlg(msg, withInput, onOk, onCancel, initial, opts = {}) {
     dlgMsg.textContent = msg;
+    document.getElementById('dlgOk').textContent = opts.ok || '확인';
+    document.getElementById('dlgCancel').hidden = !!opts.single;
+    document.getElementById('toast').classList.remove('show');   // 진행 표시가 확인창과 겹치지 않게
     dlgInput.hidden = !withInput;
     dlgInput.value = initial || '';
     dlgOnOk = onOk; dlgOnCancel = onCancel || null;
@@ -555,7 +566,8 @@
     if (withInput) setTimeout(() => dlgInput.focus(), 50);
   }
   function closeDlg() { dlgOverlay.classList.remove('show'); dlgOnOk = null; dlgOnCancel = null; }
-  function askConfirm(msg, onOk, onCancel) { openDlg(msg, false, onOk, onCancel); }
+  function askConfirm(msg, onOk, onCancel, okLabel) { openDlg(msg, false, onOk, onCancel, '', { ok: okLabel }); }
+  function notice(msg) { openDlg(msg, false, null, null, '', { single: true }); }
   function askPrompt(msg, onOk, onCancel, initial) { openDlg(msg, true, onOk, onCancel, initial); }
   document.getElementById('dlgOk').onclick = () => {
     const cb = dlgOnOk; const val = dlgInput.hidden ? null : dlgInput.value.trim();
@@ -1047,45 +1059,103 @@
 
   // ---------- backup / restore ----------
   document.getElementById('menuBtn').onclick = () => { renderCatManage(); openSheet('menu'); };
-  document.getElementById('exportBtn').onclick = async () => {
-    const json = JSON.stringify(state);
-    const fname = '내식물-백업-' + todayISO() + '.json';
+  // 식물들이 가리키는 '내가 추가한 사진' 번호 목록
+  function myPhotoKeys(plants) {
+    const keys = new Set();
+    plants.forEach(p => (p.photos || []).forEach(k => keys.add(k)));
+    return [...keys];
+  }
+  function sizeLabel(bytes) {
+    return bytes < 1048576 ? Math.max(1, Math.round(bytes / 1024)) + 'KB' : (bytes / 1048576).toFixed(1) + 'MB';
+  }
+
+  // 백업 파일 = 기록 + 내가 추가한 사진 원본.
+  // 사진은 기록과 다른 저장소(IndexedDB)에 있어서, 여기서 같이 담지 않으면 백업에서 빠진다.
+  async function buildBackup() {
+    const keys = myPhotoKeys(state.plants);
+    const parts = [JSON.stringify(state).slice(0, -1) + ',"photos":['];
+    let count = 0, missing = 0;
+    for (const key of keys) {
+      const rec = await photoGet(key);              // 한 장씩 읽어서 메모리를 아낀다
+      if (!rec || !rec.full) { missing++; continue; }
+      parts.push(new Blob([(count ? ',\n' : '\n') + JSON.stringify({ key, thumb: rec.thumb, full: rec.full })]));
+      count++;
+      if (count % 10 === 0) toast(`사진 담는 중… ${count}/${keys.length}`);
+    }
+    parts.push(']}');
+    const file = new File(parts, '내식물-백업-' + todayISO() + '.json', { type: 'application/json' });
+    return { file, missing, count: count + state.plants.filter(p => p.photo).length };
+  }
+
+  // 버튼을 누른 그 순간에 바로 불러야 iOS가 공유 창을 열어준다. 그래서 파일은 미리 만들어 둔다.
+  async function shareBackup(file) {
     // 홈 화면 앱 모드에선 파일 다운로드가 안 돼서 공유 시트를 먼저 시도
-    const file = new File([json], fname, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: '내 식물 백업' });
+        await navigator.share({ files: [file] });
         toast('백업 파일을 내보냈어요 ⬇️');
         return;
       } catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    const blob = new Blob([json], { type: 'application/json' });
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = fname;
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast('백업 파일을 내보냈어요 ⬇️');
+  }
+
+  const exportBtn = document.getElementById('exportBtn');
+  exportBtn.onclick = async () => {
+    exportBtn.disabled = true;
+    try {
+      const b = await buildBackup();
+      let msg = `백업 파일을 만들었어요.\n식물 ${state.plants.length}개 · 내가 추가한 사진 ${b.count}장 (${sizeLabel(b.file.size)})`;
+      if (b.missing) msg += `\n\n⚠️ 사진 ${b.missing}장은 이 폰에 남아 있지 않아서 빠졌어요.`;
+      askConfirm(msg, () => shareBackup(b.file), null, '저장하기');
+    } catch (err) {
+      console.error('백업 실패', err);
+      notice('사진을 읽지 못해서 백업을 멈췄어요. 앱을 완전히 껐다 켠 다음 다시 해주세요.');
+    } finally {
+      exportBtn.disabled = false;
+    }
   };
   document.getElementById('importBtn').onclick = () => document.getElementById('importInput').click();
-  document.getElementById('importInput').onchange = e => {
+  document.getElementById('importInput').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      try {
-        const data = JSON.parse(ev.target.result);
-        if (!data || !Array.isArray(data.plants)) throw new Error('형식 오류');
-        const doRestore = () => {
-          state = { version: data.version || 1, plants: data.plants, categories: data.categories || [] };
-          migrate(); // 옛 백업(사진 내장·서브타이틀)도 현재 구조로 정리
-          save(); activeCat = 'all'; renderChips(); renderList(); closeSheets();
-          toast(`복원 완료 · 식물 ${state.plants.length}개`);
-        };
-        if (state.plants.length) askConfirm('현재 기록을 이 백업으로 덮어쓸까요?', doRestore);
-        else doRestore();
-      } catch (err) { toast('불러오기 실패: 올바른 백업 파일이 아니에요'); }
-    };
-    reader.readAsText(f);
+    let data;
+    try {
+      data = JSON.parse(await f.text());
+      if (!data || !Array.isArray(data.plants)) throw new Error('형식 오류');
+    } catch (err) {
+      console.error('백업 읽기 실패', err);
+      notice('불러오지 못했어요. 이 앱에서 만든 백업 파일이 맞는지 확인해주세요.');
+      return;
+    } finally {
+      e.target.value = '';                          // 같은 파일을 다시 골라도 동작하게
+    }
+    const photos = (Array.isArray(data.photos) ? data.photos : []).filter(r => r && r.key && r.full);
+    const inFile = new Set(photos.map(r => r.key));
+    const lost = myPhotoKeys(data.plants).filter(k => !inFile.has(k) && !THUMBS.has(k)).length;
+    const count = photos.length + data.plants.filter(p => p.photo).length;
+    let msg = `식물 ${data.plants.length}개 · 내가 추가한 사진 ${count}장이 담긴 백업이에요.\n지금 이 폰의 기록을 이 백업으로 바꿀까요?`;
+    if (lost) msg += `\n\n⚠️ 사진 ${lost}장은 이 백업에 없어요. 예전 폰에서 백업을 새로 만들면 사진까지 담겨요.`;
+    askConfirm(msg, async () => {
+      // 사진을 먼저 넣고 기록은 맨 마지막에 바꾼다 → 중간에 꺼져도 지금 기록이 그대로 남는다
+      let failed = 0;
+      for (let i = 0; i < photos.length; i++) {
+        const { key, full } = photos[i], thumb = photos[i].thumb || full;
+        try { await photoPut(key, thumb, full); THUMBS.set(key, thumb); }
+        catch (err) { failed++; console.error('사진 복원 실패', err); }
+        if (i % 10 === 9) toast(`사진 옮기는 중… ${i + 1}/${photos.length}`);
+      }
+      state = { version: data.version || 1, plants: data.plants, categories: data.categories || [] };
+      migrate(); // 옛 백업(사진 내장·서브타이틀)도 현재 구조로 정리
+      if (!save()) return;
+      activeCat = 'all'; renderChips(); renderList(); closeSheets();
+      notice(`불러왔어요.\n식물 ${state.plants.length}개 · 내가 추가한 사진 ${count - failed}장`
+        + (failed ? `\n\n⚠️ 사진 ${failed}장은 저장하지 못했어요. 폰 저장 공간을 확인하고 다시 불러와 주세요.` : ''));
+    }, null, '불러오기');
   };
   function loadGrooData() {
     const data = parseEmbedded('grooData');
