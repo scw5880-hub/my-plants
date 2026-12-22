@@ -86,8 +86,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 
 /* ---------- 첫 화면 ---------- */
 .page { max-width: 560px; margin: 0 auto; min-height: 100dvh; }
-.head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding: calc(12px + env(safe-area-inset-top)) 20px 4px; }
-.today { grid-column: 1 / -1; font-size: 14px; font-weight: 500; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.head { display: flex; align-items: center; justify-content: space-between; padding: calc(12px + env(safe-area-inset-top)) 20px 2px; }
 .head h1 { font-size: 32px; line-height: 1.2; font-weight: 800; letter-spacing: -.035em; }
 .head-acts { display: flex; gap: 8px; }
 #stick { height: 1px; margin-bottom: -1px; }
@@ -120,18 +119,19 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .row:last-child::after, .row.last::after { display: none; }
 .row-open { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; padding: 11px 6px 11px 0; text-align: left; transition: opacity .15s; }
 .row-open:active { opacity: .55; }
-.thumb { width: 60px; height: 60px; border-radius: 18px; overflow: hidden; background: var(--fill); display: grid; place-items: center; color: var(--ink-3); font-size: 21px; font-weight: 700; }
+.thumb { width: 60px; height: 60px; border-radius: 18px; overflow: hidden; background: var(--fill); display: grid; place-items: center; }
+.thumb .plant { width: 42px; height: 42px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .row-text { min-width: 0; display: block; }
-.row-name { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-name span { font-weight: 500; color: var(--ink-2); }
-.row-sub { display: flex; gap: 7px; margin-top: 2px; font-size: 14px; color: var(--ink-2); letter-spacing: -.01em; }
-.row-sub .memo { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.row-sub .dplus { flex: none; color: var(--ink-3); font-family: var(--num); font-variant-numeric: tabular-nums; }
+.row-name { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; }
+.row-sub { display: flex; flex-wrap: wrap; column-gap: 7px; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); letter-spacing: -.01em; }
+.row-name, .row-sub .memo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.row-sub .dplus { white-space: nowrap; color: var(--ink-3); font-family: var(--num); font-variant-numeric: tabular-nums; }
 
 .sect { display: flex; align-items: center; gap: 6px; padding: 30px 0 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .sect i { font: 600 14px/1 var(--num); color: var(--water); }
-.empty { padding: 72px 20px; text-align: center; color: var(--ink-2); }
+.empty { padding: 72px 20px; text-align: center; color: var(--ink-2); text-wrap: balance; }
+.empty .plant { display: block; width: 84px; height: 84px; margin: 0 auto 16px; }
 .empty b { display: block; font-size: 18px; color: var(--ink); letter-spacing: -.02em; margin-bottom: 6px; }
 
 /* ---------- 물방울: 물 준 날 가득 찼다가, 주기만큼 날이 지나면서 비어 간다 ---------- */
@@ -154,7 +154,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .overlay { position: fixed; inset: 0; z-index: 20; background: var(--dim); opacity: 0; visibility: hidden; transition: opacity .32s, visibility 0s .32s; }
 .overlay.show { opacity: 1; visibility: visible; transition: opacity .32s; }
 .sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; max-height: calc(100dvh - 24px);
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; max-height: calc(100dvh - 12px);
   overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border-radius: 28px 28px 0 0; outline: 0;
   padding: 0 20px calc(32px + env(safe-area-inset-bottom)); transform: translateY(105%); visibility: hidden;
   transition: transform .46s var(--ease), visibility 0s .46s; scrollbar-width: none;
@@ -185,9 +185,12 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .text-btn { display: block; margin: 30px auto 0; height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; color: var(--danger); }
 
 /* ---------- 식물 상세 ---------- */
-#detailSheet { height: calc(100dvh - 24px); }
+#detailSheet { height: calc(100dvh - 12px); }
 .hero { position: relative; margin: 0 -20px; aspect-ratio: 5 / 4; background: var(--fill); overflow: hidden; }
-.hero.none { aspect-ratio: 2 / 1; }
+.hero .plant { display: none; width: 92px; height: 92px; }
+.hero.none { aspect-ratio: auto; height: 224px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding-top: 16px; }
+.hero.none .plant { display: block; }
+.hero.none .slides { display: none; }
 .slides { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; overflow: hidden; }
 .slide img { width: 100%; height: 100%; display: block; object-fit: cover; }
@@ -204,7 +207,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 #dPhotoDel { width: 38px; padding: 0; justify-content: center; }
 #dPhotoDel::after { content: ""; position: absolute; inset: -5px -8px -5px -3px; }
 .hero #dPhotoBadge { right: 14px; padding: 0 13px; font-family: var(--num); font-variant-numeric: tabular-nums; }
-.hero.none .hero-acts { left: 50%; bottom: 50%; transform: translate(-50%, 50%); }
+.hero.none .hero-acts { position: static; }
 .hero.none #dPhotoDel { display: none; }
 .hero.none #dPhotoAdd { background: var(--surface); color: var(--ink); height: 46px; border-radius: 23px; padding: 0 20px 0 17px; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .float-x { position: sticky; top: 0; z-index: 4; height: 0; margin: 0 -20px; }
@@ -225,7 +228,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .wtop .drop-line { stroke-width: 1.2; }
 .wdays { font-size: 19px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
 .wdays b { font: 700 36px/1 var(--num); letter-spacing: -.02em; margin-right: 1px; font-variant-numeric: tabular-nums; }
-.wnote { margin-top: 5px; font-size: 14.5px; color: var(--ink-2); }
+.wnote { white-space: pre-line; margin-top: 5px; font-size: 14.5px; color: var(--ink-2); }
 
 .cats { display: flex; flex-wrap: wrap; gap: 7px; }
 .cat { height: 40px; padding: 0 15px; border-radius: 20px; background: var(--surface); color: var(--ink-2); font-size: 15px; font-weight: 600; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 4px; }
@@ -322,12 +325,12 @@ button.cell:active { background: var(--fill); }
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5.2m0 0L6.2 11M12 5.2l5.8 5.8"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.6 4.6 4.6L19 7.4"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M8.6 13.6 4.4 9.4l4.2-4.2M4.8 9.4h8.9a5.4 5.4 0 0 1 0 10.8h-3"/></symbol>
+  <symbol id="i-plant" viewBox="0 0 64 64"><path fill="#8ABF97" d="M32 43C21.5 36 18.5 20 32 5Z"/><path fill="#67A57A" d="M32 43C42.5 36 45.5 20 32 5Z"/><path fill="#5B9A6E" d="M31.5 43C31 29.5 21.5 20.5 8 20Z"/><path fill="#437F58" d="M31.5 43C17.5 43.5 8.5 34.5 8 20Z"/><path fill="#4E8C62" d="M32.5 43C33 29.5 42.5 20.5 56 20Z"/><path fill="#3A7450" d="M32.5 43C46.5 43.5 55.5 34.5 56 20Z"/><path fill="#C5825E" d="M19.5 46.5L44.5 46.5L42.3 56.6C41.95 58.3 40.5 59.5 38.8 59.5L25.2 59.5C23.5 59.5 22.05 58.3 21.7 56.6Z"/><path fill="#A96A49" d="M19.7 47L44.3 47L43.8 49.5L20.2 49.5Z"/><path fill="#DB9C76" d="M19.1 40.5L44.9 40.5C46.34 40.5 47.5 41.66 47.5 43.1L47.5 44.9C47.5 46.34 46.34 47.5 44.9 47.5L19.1 47.5C17.66 47.5 16.5 46.34 16.5 44.9L16.5 43.1C16.5 41.66 17.66 40.5 19.1 40.5Z"/></symbol>
 </defs></svg>
 
 <div class="edge"></div>
 <div class="page">
   <header class="head">
-    <p class="today" id="today"></p>
     <h1>내 식물</h1>
     <div class="head-acts">
       <button class="round" id="menuBtn" aria-label="설정"><svg class="ic dots"><use href="#i-more"/></svg></button>
@@ -336,7 +339,7 @@ button.cell:active { background: var(--fill); }
   </header>
   <div id="stick"></div>
   <nav class="chips" id="chips" aria-label="카테고리"></nav>
-  <div class="tools">
+  <div class="tools" id="tools">
     <button class="tool" id="sortBtn"></button>
     <button class="tool water" id="waterAllBtn"><svg class="ic"><use href="#i-drop"/></svg>모두 물주기</button>
   </div>
@@ -364,6 +367,7 @@ button.cell:active { background: var(--fill); }
   <div class="hero" id="dHero">
     <button class="grab sheet-close" aria-label="닫기"></button>
     <div class="slides" id="dPhoto"></div>
+    <svg class="plant" aria-hidden="true"><use href="#i-plant"/></svg>
     <div class="hero-acts">
       <button class="glass" id="dPhotoAdd"><svg class="ic"><use href="#i-camera"/></svg>사진 추가</button>
       <button class="glass" id="dPhotoDel" aria-label="이 사진 삭제"><svg class="ic"><use href="#i-trash"/></svg></button>
@@ -432,7 +436,7 @@ button.cell:active { background: var(--fill); }
 
 <script>
 (function () {
-  const BUILD = '20261223052302';   // 배포할 때마다 새 번호로 바뀜
+  const BUILD = '20261223054530';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
 
   // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
@@ -616,17 +620,18 @@ button.cell:active { background: var(--fill); }
   const root = document.documentElement;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const plant = id => state.plants.find(p => p.id === id);
+  const PLANT = '<svg class="plant" aria-hidden="true"><use href="#i-plant"/></svg>';
   const ic = name => `<svg class="ic" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const day = iso => new Date(iso + 'T00:00:00');
   const longDate = iso => {
     const [y, m, d] = iso.split('-').map(Number);
     return (y !== new Date().getFullYear() ? y + '년 ' : '') + m + '월 ' + d + '일';
   };
-  // "흑왕환 / 12일 / 비료" → 앞부분은 식물 이름, 뒷부분은 네가 적어둔 관리 정보. 글자는 그대로 두고 굵기만 다르게 보여준다.
   const ro = w => { // '로' / '으로'
     const c = w.trim().slice(-1), h = c.charCodeAt(0) - 0xAC00;
     return (h >= 0 && h < 11172 ? h % 28 === 0 || h % 28 === 8 : !/[036]/.test(c)) ? '로' : '으로';
   };
+  // 알림에는 "흑왕환 / 12일 / 비료"에서 앞의 식물 이름만 쓴다
   const nameHead = name => { const i = name.indexOf('/'); return (i > 0 ? name.slice(0, i) : name).trim(); };
 
   function toast(msg, act) {
@@ -673,8 +678,14 @@ button.cell:active { background: var(--fill); }
   dlgInput.addEventListener('keydown', e => { if (e.key === 'Enter') $('dlgOk').click(); });
 
   // ==================== 물방울 ====================
-  // 주기(일)는 이름에 적은 "12일" → 카테고리 "6~9일" → 그동안 물 준 간격 순서로 찾는다.
+  // 주기(일)는 이름에 적은 "12일" → 카테고리 "6~9일" → 그동안 물 준 간격 → 같은 카테고리 식물들의 보통 주기 순서로 찾는다.
   function cycleOf(p) {
+    const own = ownCycle(p); if (own) return own;
+    const usual = list => { const a = list.map(ownCycle).filter(Boolean).map(c => c.min).sort((x, y) => x - y); return a[a.length >> 1]; };
+    const near = p.category && usual(state.plants.filter(q => q.category === p.category)), any = near || usual(state.plants);
+    return any ? { min: any, max: any, text: `${near ? '같은 카테고리' : '다른 식물'} 기준 ${any}일 주기`, guess: true } : null;
+  }
+  function ownCycle(p) {
     const inName = /(\d{1,3})\s*(?:[~\-]\s*(\d{1,3}))?\s*일/.exec(p.name || '');
     if (inName && !/월\s*$/.test(p.name.slice(0, inName.index))) return cycle(inName);
     const inCat = /^\s*(\d{1,3})\s*(?:[~\-]\s*(\d{1,3}))?\s*일?\s*$/.exec(p.category || '');
@@ -683,13 +694,13 @@ button.cell:active { background: var(--fill); }
     const gaps = days.slice(1).map((d, i) => Math.round((day(days[i]) - day(d)) / DAY)).sort((a, b) => a - b);
     if (gaps.length < 2) return null;
     const mid = gaps[gaps.length >> 1];
-    return { min: mid, text: `보통 ${mid}일 간격` };
+    return { min: mid, max: mid, text: `보통 ${mid}일 간격` };
   }
-  function cycle([, a, b]) { return Number(a) ? { min: Number(a), text: (b ? `${a}~${b}` : a) + '일 주기' } : null; }
+  function cycle([, a, b]) { return Number(a) ? { min: Number(a), max: Math.max(a, b || 0), text: (b ? `${a}~${b}` : a) + '일 주기' } : null; }
 
   const DROP = 'M12 1.8c.5 0 .9.2 1.2.6C15.6 5.5 21 12.7 21 17.9a9 9 0 0 1-18 0C3 12.7 8.4 5.5 10.8 2.4c.3-.4.7-.6 1.2-.6Z';
   const dropSVG = `<svg class="drop-svg" viewBox="0 0 24 28" aria-hidden="true"><g clip-path="url(#dropClip)"><rect class="drop-bg" width="24" height="28"/><g class="drop-lv"><path class="drop-wave" d="M-24 1.6q6-3.2 12 0t12 0 12 0 12 0V36H-24Z"/></g></g><path class="drop-line" d="${DROP}"/></svg>`;
-  // full: 오늘 물 줌 · part: 아직 남음 · dry: 줄 때가 됨 · none: 주기를 모름
+  // full: 오늘 물 줌 · part: 아직 남음 · dry: 줄 때가 됨 · none: 기록 없음
   function paintDrop(el, p) {
     const d = daysSince(p.lastWatered), c = cycleOf(p);
     const lv = wateredToday(p) ? 1 : d === null || !c ? 0 : 1 - d / c.min;
@@ -698,12 +709,6 @@ button.cell:active { background: var(--fill); }
   }
 
   // ==================== 첫 화면 ====================
-  function renderHead() {
-    const n = state.plants.filter(wateredToday).length;
-    $('today').textContent = new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
-      + (n ? ` · 오늘 ${n}개 물 줬어요` : '');
-  }
-
   function categories() {
     const set = [];
     (state.categories || []).forEach(c => { if (c && !set.includes(c)) set.push(c); });
@@ -756,9 +761,7 @@ button.cell:active { background: var(--fill); }
     return r.el;
   }
   function paintRow(r, p) {
-    const i = p.name.indexOf('/'), tail = document.createElement('span');
-    tail.textContent = i > 0 ? p.name.slice(i) : '';
-    r.name.replaceChildren(i > 0 ? p.name.slice(0, i) : p.name, tail);
+    r.name.textContent = p.name;
     const memo = String(p.info || '').split('\n')[0] || (p.category === activeCat ? '' : p.category || '');
     const plus = daysSince(p.registered);
     r.memo.textContent = memo; r.memo.hidden = !memo;
@@ -769,10 +772,10 @@ button.cell:active { background: var(--fill); }
     r.drop.setAttribute('aria-pressed', wateredToday(p));
     paintDrop(r.drop, p);
     const waiting = (p.photos || []).length && !thumbsReady;
-    const src = waiting ? '' : thumbFor(p), key = waiting ? 'wait' : src || '글자:' + ([...nameHead(p.name)][0] || '');
+    const src = waiting ? '' : thumbFor(p), key = waiting ? 'wait' : src || 'plant';
     if (r.key === key) return;
     r.key = key;
-    r.thumb.textContent = src || waiting ? '' : [...nameHead(p.name)][0] || '';
+    r.thumb.innerHTML = src || waiting ? '' : PLANT;
     r.thumb.toggleAttribute('data-view', !!src);
     if (src) { const img = new Image(); img.alt = ''; img.decoding = 'async'; img.loading = 'lazy'; img.src = src; r.thumb.append(img); }
   }
@@ -790,15 +793,15 @@ button.cell:active { background: var(--fill); }
       todayHead.innerHTML = `오늘 물 준 식물<i>${done.length}</i>`;
       nodes.push(todayHead, ...done.map(p => { const n = rowFor(p); n.classList.remove('last'); return n; }));
     }
+    $('tools').hidden = !list.length;
     if (!list.length) {
-      emptyBox.innerHTML = state.plants.length ? '<b>아직 비어 있어요</b>이 카테고리에 식물을 추가하거나, 식물 상세에서 옮겨 보세요.'
-        : '<b>첫 식물을 추가해 보세요</b>오른쪽 위 + 버튼을 누르면 돼요.';
+      emptyBox.innerHTML = PLANT + (state.plants.length ? '<b>아직 비어 있어요</b>이 카테고리에 식물을 추가하거나, 식물 상세에서 옮겨 보세요.'
+        : '<b>첫 식물을 추가해 보세요</b>오른쪽 위 + 버튼을 누르면 돼요.');
       nodes.push(emptyBox);
     }
     let cur = el.firstChild;
     nodes.forEach(n => { if (n === cur) cur = cur.nextSibling; else el.insertBefore(n, cur); });
     while (cur) { const next = cur.nextSibling; cur.remove(); cur = next; }
-    renderHead();
   }
   // 순서가 바뀔 때 줄들이 제자리로 미끄러지게
   let movingUntil = 0;
@@ -853,7 +856,6 @@ button.cell:active { background: var(--fill); }
       paintRow(r, p);
       r.el.classList.toggle('pour', on);
     });
-    renderHead();
     const p = editingId && plant(editingId);
     if (p) syncDetailWater(p, on);
     clearTimeout(settling);
@@ -1060,14 +1062,19 @@ button.cell:active { background: var(--fill); }
     toast(to ? `‘${to}’${ro(to)} 옮겼어요` : '카테고리를 비웠어요', from === undefined ? null : { label: '되돌리기', run: () => moveTo(id, from) });
   }
   $('dDrop').innerHTML = dropSVG;
+  function nextWater(d, { min, max }) { // 마지막으로 준 지 d일
+    if (d > max) return `줄 때가 ${d - max}일 지났어요`;
+    if (d >= min) return '지금이 줄 때예요';
+    const t = new Date(), on = new Date(t.getFullYear(), t.getMonth(), t.getDate() + min - d);
+    return `다음은 ${on.getMonth() + 1}월 ${on.getDate()}일쯤`;
+  }
   function syncDetailWater(p, pour) {
     const d = daysSince(p.lastWatered), c = cycleOf(p), on = wateredToday(p);
-    const prev = on && ((p.log || []).find(x => x !== p.lastWatered) || p.prevWatered);
     paintDrop($('dWaterBox'), p);
     $('dWaterBox').classList.toggle('pour', !!pour);
     $('dWater').innerHTML = d === null ? '아직 물 준 기록이 없어요' : on ? '오늘 물 줬어요' : `<b>${d}</b>일 전`;
-    $('dWaterNote').textContent = (on ? (prev ? [`${Math.round((day(p.lastWatered) - day(prev)) / DAY)}일 만이에요`] : [])
-      : d === null ? [] : [longDate(p.lastWatered)]).concat(c ? c.text : []).join(' · ') || '첫 물주기를 기록해 보세요';
+    $('dWaterNote').textContent = d === null ? (ownCycle(p) || { text: '첫 물주기를 기록해 보세요' }).text
+      : c ? nextWater(d, c) + (c.guess ? '\n' : ' · ') + c.text : longDate(p.lastWatered);
     $('dWaterBtn').textContent = on ? '물주기 취소' : '물 줬어요';
     $('dWaterBtn').classList.toggle('done', on);
     renderTimeline(p);
