@@ -117,16 +117,20 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .row { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 66px; margin-right: -10px; }
 .row::after { content: ""; position: absolute; left: 74px; right: 10px; bottom: 0; height: 1px; background: var(--line); }
 .row:last-child::after, .row.last::after { display: none; }
-.row-open { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 14px; align-items: center; padding: 11px 6px 11px 0; text-align: left; transition: opacity .15s; }
+.row-open { display: grid; grid-template-columns: 60px minmax(0, 1fr) 50px; column-gap: 14px; align-items: center; padding: 11px 0; text-align: left; transition: opacity .15s; }
 .row-open:active { opacity: .55; }
 .thumb { width: 60px; height: 60px; border-radius: 18px; overflow: hidden; background: var(--fill); display: grid; place-items: center; }
 .thumb .plant { width: 42px; height: 42px; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.row-text { min-width: 0; display: block; }
+.row-text { min-width: 0; display: block; margin-right: -8px; }
 .row-name { display: block; font-size: 17px; font-weight: 700; letter-spacing: -.02em; line-height: 1.35; }
-.row-sub { display: flex; flex-wrap: wrap; column-gap: 7px; margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); letter-spacing: -.01em; }
-.row-name, .row-sub .memo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.row-sub .dplus { white-space: nowrap; color: var(--ink-3); font-family: var(--num); font-variant-numeric: tabular-nums; }
+.row-name, .memo { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.row-name { -webkit-line-clamp: 3; }
+.memo { margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--ink-2); letter-spacing: -.01em; }
+
+/* 디데이: 옆의 물방울과 같은 높이·같은 글자 크기 */
+.dday { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.clock { width: 25px; height: 29px; display: block; fill: none; stroke: var(--drop-line); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 .sect { display: flex; align-items: center; gap: 6px; padding: 30px 0 6px; font-size: 14px; font-weight: 700; color: var(--ink-2); }
 .sect i { font: 600 14px/1 var(--num); color: var(--water); }
@@ -146,7 +150,7 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 [data-s="dry"] .drop-line { stroke-width: 2.1; }
 .pour .drop-wave { animation: wave .8s linear; }
 @keyframes wave { to { transform: translateX(24px); } }
-.drop-label { font-size: 12.5px; line-height: 1; font-weight: 500; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.drop-label, .dplus { font-size: 12.5px; line-height: 1; font-weight: 500; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 [data-s="dry"] > .drop-label { color: var(--ink); font-weight: 700; }
 [data-s="full"] > .drop-label { color: var(--water); font-weight: 700; }
 
@@ -233,10 +237,14 @@ button { border: 0; background: none; padding: 0; cursor: pointer; touch-action:
 .wdays b { font: 700 36px/1 var(--num); letter-spacing: -.02em; margin-right: 1px; font-variant-numeric: tabular-nums; }
 .wnote { margin-top: 5px; font-size: 14.5px; color: var(--ink-2); }
 
-.dry { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 0 20px; border-radius: 20px; background: var(--surface); font-weight: 600; letter-spacing: -.015em; transition: box-shadow .15s; }
-.dry:focus-within { box-shadow: 0 0 0 1.5px var(--leaf); }
-.dry input { flex: 1; min-width: 0; height: 56px; padding: 0; border: 0; background: none; outline: 0; text-align: right; font: 700 18px/1.3 var(--num); font-variant-numeric: tabular-nums; }
-.dry input::placeholder { font: 400 16px/1.3 -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink-3); opacity: .85; }
+.facts { margin-top: 10px; border-radius: 20px; background: var(--surface); }
+.facts > * { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: 56px; padding: 0 20px; border-radius: 20px; font-weight: 600; letter-spacing: -.015em; text-align: left; transition: box-shadow .15s; }
+.facts > :focus-within { box-shadow: 0 0 0 1.5px var(--leaf); }
+.facts > button:active > * { opacity: .5; }
+.facts > button::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--line); }
+.facts input, .facts b { font: 700 18px/1.3 var(--num); font-variant-numeric: tabular-nums; }
+.facts input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; outline: 0; text-align: right; }
+.facts input::placeholder, .facts b:empty::before { content: "입력"; font: 400 16px/1.3 -apple-system, "Apple SD Gothic Neo", sans-serif; color: var(--ink-3); opacity: .85; }
 
 .cats { display: flex; flex-wrap: wrap; gap: 7px; }
 .cat { height: 40px; padding: 0 15px; border-radius: 20px; background: var(--surface); color: var(--ink-2); font-size: 15px; font-weight: 600; letter-spacing: -.01em; display: inline-flex; align-items: center; gap: 4px; }
@@ -292,6 +300,7 @@ button.cell:active { background: var(--fill); }
 .dlg-btn.ok { background: var(--leaf); color: var(--on-leaf); }
 .dlg-btn:disabled { opacity: .35; }
 .dlg-btn.ok.danger { background: var(--danger); color: var(--on-danger); }
+.dlg-extra { display: block; width: 100%; height: 46px; margin: 4px 0 -10px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; color: var(--danger); }
 .dlg-list { margin: 14px -4px -4px; }
 .dlg-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 52px; padding: 0 10px; border-radius: 14px; font-size: 16.5px; font-weight: 500; letter-spacing: -.015em; }
 .dlg-list button:active { background: var(--fill); }
@@ -397,7 +406,10 @@ button.cell:active { background: var(--fill); }
     <button class="past" id="dWaterPast">지난 날짜로 기록</button>
   </div>
 
-  <label class="dry"><span>건조 무게</span><input type="text" inputmode="decimal" id="dDry" placeholder="입력" autocomplete="off" enterkeyhint="done"></label>
+  <div class="facts">
+    <label><span>건조 무게</span><input type="text" inputmode="decimal" id="dDry" placeholder="입력" autocomplete="off" enterkeyhint="done"></label>
+    <button id="dRepot"><span>분갈이 날짜</span><b id="dRepotDate"></b></button>
+  </div>
 
   <h3 class="lbl">고정 메모</h3>
   <textarea class="input" id="dInfo" rows="1" placeholder="첫 화면 이름 아래에 보여요" aria-label="고정 메모"></textarea>
@@ -437,13 +449,14 @@ button.cell:active { background: var(--fill); }
   <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgMsg">
     <div class="dlg-msg" id="dlgMsg"></div>
     <input class="input" type="text" id="dlgInput" autocomplete="off" enterkeyhint="done" hidden>
-    <input class="input" type="date" id="dlgDate" aria-label="물 준 날" hidden>
+    <input class="input" type="date" id="dlgDate" aria-label="날짜" hidden>
     <p class="dlg-when" id="dlgWhen" role="status" hidden></p>
     <div class="dlg-list" id="dlgList" hidden></div>
     <div class="dlg-actions" id="dlgActs">
       <button class="dlg-btn" id="dlgCancel">취소</button>
       <button class="dlg-btn ok" id="dlgOk">확인</button>
     </div>
+    <button class="dlg-extra" id="dlgExtra" hidden></button>
   </div>
 </div>
 
@@ -454,7 +467,7 @@ button.cell:active { background: var(--fill); }
 
 <script>
 (function () {
-  const BUILD = '20261223061843';   // 배포할 때마다 새 번호로 바뀜
+  const BUILD = '20261223063849';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
 
   // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
@@ -577,8 +590,20 @@ button.cell:active { background: var(--fill); }
   // 구버전 저장 데이터 정리:
   //  ~v5: 서브타이틀 제거, 이름에 붙은 관리정보 분리
   //  v6: 메모 뭉치 → 고정 메모(info) + 날짜별 노트(notes) 타임라인
+  //  v8: 고정 메모에 적은 "11/15 분갈이"를 분갈이 날짜 칸으로 옮김 (원래 메모는 infoWas에 남겨 둠). 옮긴 개수를 돌려준다.
   function migrate() {
-    if (state.version >= 7) return;
+    if (!(state.version >= 7)) migrateOld();
+    if (state.version >= 8) return 0;
+    let moved = 0;
+    state.plants.forEach(p => {
+      const m = !p.repot && repotInMemo(p.info); if (!m) return;
+      p.infoWas = p.info; p.info = m.rest; p.repot = m.date; moved++;
+    });
+    state.version = 8;
+    save();
+    return moved;
+  }
+  function migrateOld() {
     const norm = s => String(s || '').replace(/\s+/g, '');
     state.plants.forEach(p => {
       if (String(p.id).indexOf('groo') === 0) p.subtitle = '';
@@ -673,6 +698,8 @@ button.cell:active { background: var(--fill); }
     $('toast').classList.remove('show');   // 진행 표시가 확인창과 겹치지 않게
     dlgInput.hidden = !withInput; dlgInput.value = initial || '';
     dlgDate.hidden = $('dlgWhen').hidden = !opts.date; $('dlgOk').disabled = false;
+    $('dlgExtra').hidden = !opts.extra;
+    if (opts.extra) { $('dlgExtra').textContent = opts.extra.label; $('dlgExtra').onclick = () => { closeDlg(); opts.extra.run(); }; }
     dlgOnOk = onOk; dlgOnCancel = onCancel || null;
     dlgOverlay.classList.add('show'); root.classList.add('ask');
     dlgOverlay.classList.toggle('typing', withInput);
@@ -689,8 +716,8 @@ button.cell:active { background: var(--fill); }
     $('dlgList').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { closeDlg(); onPick(b.dataset.v); } };
   }
   // 날짜를 고르는 확인창. check(날짜)가 { title }이면 제목을 바꾸고, { bad }면 이유를 보여주고 확인을 막는다.
-  function askDate(value, ok, check, onOk) {
-    openDlg(check(value).title || '날짜를 골라 주세요', false, () => onOk(dlgDate.value), null, '', { ok, date: true });
+  function askDate(value, ok, check, onOk, extra) {
+    openDlg(check(value).title || '날짜를 골라 주세요', false, () => onOk(dlgDate.value), null, '', { ok, date: true, extra });
     const show = () => {
       const d = dlgDate.value, ago = d && daysSince(d);
       const r = !d ? { bad: '날짜를 골라 주세요' } : ago < 0 ? { bad: '아직 오지 않은 날이에요' } : check(d);
@@ -752,6 +779,27 @@ button.cell:active { background: var(--fill); }
     if (found) save();
   }
 
+  // ==================== 분갈이 날짜 ====================
+  // 상세의 분갈이 날짜 칸에만 보인다. 첫 화면에는 어디에도 나오지 않는다.
+  // 고정 메모에 적은 "11/15 분갈이", "분갈이 10월 30일"에서 날짜를 찾고, 그 부분을 뺀 메모(rest)도 돌려준다.
+  // 연도가 없으면 오늘까지의 가장 최근 그 날짜로 본다. "분갈이 예정"이나 "분갈이 1.24kg"처럼 분갈이한 날이 아닌 건 그대로 둔다.
+  function repotInMemo(text) {
+    const s = String(text || ''), t = new Date(), today = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+    if (!s.includes('분갈이')) return null;
+    const date = '(?:(\\d{4}|\\d{2})\\s*(?:[./-]|년)\\s*)?(\\d{1,2})\\s*(?:[./-]|월)\\s*(\\d{1,2})(?:\\s*일)?(?!\\d|\\s*(?:kg|g|cm|ml|%))', did = '(?:\\s*(?:함|했음|완료|해줌))?';
+    const before = new RegExp('(^|[^\\d./-])' + date + '[\\s)\\]]*(?:에\\s*)?분갈이(?!\\s*(?:예정|필요|하기|할|해야|전|후|용|흙))' + did, 'g');
+    const after = new RegExp('()분갈이(?:\\s*(?:날짜|일자|날|일|함|했음|완료))?[\\s:=(\\[-]*' + date + '[)\\]]?' + did, 'g');
+    const find = re => [...s.matchAll(re)].map(m => {
+      const year = m[2] ? Number(m[2]) + (m[2].length === 2 ? 2000 : 0) : today.getFullYear(), at = y => new Date(y, m[3] - 1, m[4]);
+      const d = !m[2] && at(year) > today ? at(year - 1) : at(year);
+      if (d.getMonth() !== m[3] - 1 || d > today || d.getFullYear() < 2000) return null;
+      const left = s.slice(0, m.index + m[1].length), right = s.slice(m.index + m[0].length);
+      const a = left.replace(/[\s/,·|(\[-]+$/, ''), b = right.replace(/^[\s/,·|)\].-]+/, ''), gap = left.slice(a.length) + right.slice(0, right.length - b.length);
+      return { date: isoOf(d), rest: a && b ? a + (/\n/.test(gap) ? '\n' : /\//.test(gap) ? ' / ' : /,/.test(gap) ? ', ' : /·/.test(gap) ? ' · ' : ' ') + b : a + b };
+    }).filter(Boolean).sort((x, y) => x.date < y.date ? 1 : -1)[0] || null;
+    return find(before) || find(after);
+  }
+
   // ==================== 첫 화면 ====================
   function categories() {
     const set = [];
@@ -791,14 +839,15 @@ button.cell:active { background: var(--fill); }
   // 줄은 한 번 만들고 고쳐 쓴다 → 물 줄 때마다 사진이 깜빡이지 않고, 자리도 부드럽게 옮길 수 있다
   const rowEls = new Map();
   let thumbsReady = false;
+  const CLOCK = '<svg class="clock" viewBox="0 0 24 28" aria-hidden="true"><circle cx="12" cy="16.4" r="9.3"/><path d="M12 11v5.6l3.7 2.2"/></svg>';
   function rowFor(p) {
     let r = rowEls.get(p.id);
     if (!r) {
       const el = document.createElement('div');
       el.className = 'row'; el.dataset.id = p.id;
-      el.innerHTML = `<button class="row-open"><span class="thumb"></span><span class="row-text"><span class="row-name"></span><span class="row-sub"><span class="memo"></span><span class="dplus"></span></span></span></button><button class="drop" data-water="${esc(p.id)}">${dropSVG}<span class="drop-label"></span></button>`;
+      el.innerHTML = `<button class="row-open"><span class="thumb"></span><span class="row-text"><span class="row-name"></span><span class="memo"></span></span><span class="dday">${CLOCK}<span class="dplus"></span></span></button><button class="drop" data-water="${esc(p.id)}">${dropSVG}<span class="drop-label"></span></button>`;
       const q = s => el.querySelector(s);
-      r = { el, thumb: q('.thumb'), name: q('.row-name'), memo: q('.memo'), dplus: q('.dplus'), drop: q('.drop'), label: q('.drop-label') };
+      r = { el, thumb: q('.thumb'), name: q('.row-name'), memo: q('.memo'), dday: q('.dday'), dplus: q('.dplus'), drop: q('.drop'), label: q('.drop-label') };
       rowEls.set(p.id, r);
     }
     paintRow(r, p);
@@ -806,11 +855,12 @@ button.cell:active { background: var(--fill); }
   }
   function paintRow(r, p) {
     r.name.textContent = p.name;
-    const line = String(p.info || '').split('\n')[0].trim(), dry = p.dry && !dryInMemo(line) ? '건조 ' + gram(p.dry) : '';
+    let text = String(p.info || ''); for (let m; (m = repotInMemo(text));) text = m.rest; // 분갈이 날짜는 상세의 칸에서만 보인다
+    const line = text.split('\n')[0].trim(), dry = p.dry && !dryInMemo(line) ? '건조 ' + gram(p.dry) : '';
     const memo = [line, dry].filter(Boolean).join(' · ') || (p.category === activeCat ? '' : p.category || '');
     const plus = daysSince(p.registered);
     r.memo.textContent = memo; r.memo.hidden = !memo;
-    r.dplus.textContent = plus === null ? '' : 'D+' + plus;
+    r.dplus.textContent = plus === null ? '' : 'D+' + plus; r.dday.style.visibility = plus === null ? 'hidden' : '';
     const ago = relLabel(daysSince(p.lastWatered));
     r.label.textContent = ago;
     r.drop.setAttribute('aria-label', `${p.name} 물주기, 마지막 ${ago}`);
@@ -1083,7 +1133,7 @@ button.cell:active { background: var(--fill); }
     renderDetailCats(p.category || '');
     syncDetailPhoto(p);
     syncDetailWater(p);
-    syncDry(p);
+    syncFacts(p);
     openSheet('detail');
     fit($('dName')); fit($('dInfo'));
   }
@@ -1103,13 +1153,27 @@ button.cell:active { background: var(--fill); }
       });
     } else {
       ta.addEventListener('blur', () => {
-        const p = plant(editingId), was = dryInMemo(before), now = dryInMemo(ta.value);
-        if (p && now && (!was || was.g !== now.g)) { p.dry = now.g; save(); syncDry(p); renderList(); }
+        const p = plant(editingId); if (!p) return;
+        const was = dryInMemo(before), now = dryInMemo(ta.value);
+        if (now && (!was || was.g !== now.g)) { p.dry = now.g; save(); syncFacts(p); renderList(); }
+        // 메모에 "12/3 분갈이"라고 적으면 분갈이 날짜 칸으로 옮긴다
+        const old = repotInMemo(before), m = repotInMemo(ta.value);
+        if (!m || (old && old.date === m.date)) return;
+        const text = p.info, date = p.repot, put = (t, d) => { setMemo(p, t); setRepot(p, d); renderList(); };
+        put(m.rest, m.date);
+        toast('분갈이 날짜 칸으로 옮겼어요', { label: '되돌리기', run: () => put(text, date) });
       });
     }
   });
   // 건조 무게 칸과 메모에 적은 "건조 501"은 서로 따라간다 → 어느 쪽을 고쳐도 첫 화면에 옛 숫자가 남지 않는다
-  function syncDry(p) { $('dDry').value = p.dry ? gram(p.dry) : ''; }
+  function syncFacts(p) { $('dDry').value = p.dry ? gram(p.dry) : ''; $('dRepotDate').textContent = p.repot ? longDate(p.repot) : ''; }
+  function setMemo(p, text) { p.info = text; if (editingId === p.id) { $('dInfo').value = text; fit($('dInfo')); } }
+  function setRepot(p, d) { p.repot = d; save(); if (editingId === p.id) syncFacts(p); }
+  $('dRepot').onclick = () => {
+    const p = plant(editingId), was = p && p.repot; if (!p) return;
+    askDate(was || todayISO(), '저장하기', () => ({ title: '언제 분갈이했나요?' }), d => setRepot(p, d),
+      was && { label: '날짜 지우기', run: () => { setRepot(p, null); toast('분갈이 날짜를 지웠어요', { label: '되돌리기', run: () => setRepot(p, was) }); } });
+  };
   $('dDry').addEventListener('focus', e => { const el = e.target; el.value = el.value.replace(/[^\d.]/g, ''); setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); });
   $('dDry').addEventListener('input', e => {
     const p = plant(editingId); if (!p) return;
@@ -1120,10 +1184,9 @@ button.cell:active { background: var(--fill); }
     const p = plant(editingId); if (!p) return;
     const m = p.dry && dryInMemo(p.info);
     if (m && m.g !== p.dry) {
-      p.info = p.info.slice(0, m.at) + (m.kg ? p.dry / 1000 : p.dry) + p.info.slice(m.at + m.len);
-      $('dInfo').value = p.info; fit($('dInfo')); save(); renderList();
+      setMemo(p, p.info.slice(0, m.at) + (m.kg ? p.dry / 1000 : p.dry) + p.info.slice(m.at + m.len)); save(); renderList();
     }
-    syncDry(p);
+    syncFacts(p);
   });
   $('dDry').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
   function renderDetailCats(current) {
@@ -1474,13 +1537,14 @@ button.cell:active { background: var(--fill); }
       save();
     }
   }
-  migrate();
+  const repotMoved = migrate();
   adoptDry();
   photoLoadThumbs().then(() => { thumbsReady = true; renderList(); });
   checkForUpdate();
   renderSort();
   renderChips();
   renderList();
+  if (repotMoved) toast(`메모의 분갈이 날짜 ${repotMoved}개를 새 칸으로 옮겼어요`, { label: '확인', run() {} });
 
   // 앱을 켜 둔 채 날짜가 바뀌면 '며칠 전'을 다시 계산하고, 다시 볼 때마다 새 버전을 확인한다
   let shownDay = todayISO();
