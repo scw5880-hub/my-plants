@@ -467,7 +467,7 @@ button.cell:active { background: var(--fill); }
 
 <script>
 (function () {
-  const BUILD = '20261223063849';   // 배포할 때마다 새 번호로 바뀜
+  const BUILD = '20261223064526';   // 배포할 때마다 새 번호로 바뀜
   const KEY = 'plantApp.v2';
 
   // 홈 화면 앱은 iOS가 예전 파일을 계속 재사용해서 업데이트가 안 보일 수 있다.
@@ -857,7 +857,7 @@ button.cell:active { background: var(--fill); }
     r.name.textContent = p.name;
     let text = String(p.info || ''); for (let m; (m = repotInMemo(text));) text = m.rest; // 분갈이 날짜는 상세의 칸에서만 보인다
     const line = text.split('\n')[0].trim(), dry = p.dry && !dryInMemo(line) ? '건조 ' + gram(p.dry) : '';
-    const memo = [line, dry].filter(Boolean).join(' · ') || (p.category === activeCat ? '' : p.category || '');
+    const memo = [line, dry].filter(Boolean).join(' · '); // 둘 다 없으면 이름만
     const plus = daysSince(p.registered);
     r.memo.textContent = memo; r.memo.hidden = !memo;
     r.dplus.textContent = plus === null ? '' : 'D+' + plus; r.dday.style.visibility = plus === null ? 'hidden' : '';
